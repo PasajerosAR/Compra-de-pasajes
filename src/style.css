@@ -229,8 +229,9 @@ h1, h2, h3, p { margin-top: 0; }
 .seat-floor-tabs { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 14px; }
 .seat-floor-tabs button { min-height: 34px; padding: 0 11px; color: #657b8e; border: 1px solid #dfe7ed; border-radius: 7px; background: #fff; font-size: 10px; font-weight: 700; }
 .seat-floor-tabs button.active { color: #fff; border-color: var(--blue); background: var(--blue); }
-.ticket-tabs { display: flex; gap: 7px; margin: 14px 0; overflow-x: auto; padding-bottom: 2px; }
-.ticket-tabs button { flex: 0 0 auto; min-height: 38px; padding: 0 14px; color: #657b8e; border: 1px solid #dfe7ed; border-radius: 8px; background: #fff; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.ticket-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin: 14px 0; }
+@media (min-width: 720px) { .ticket-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.ticket-tabs button { min-height: 38px; padding: 0 8px; color: #657b8e; border: 1px solid #dfe7ed; border-radius: 8px; background: #fff; font-size: 13px; font-weight: 700; }
 .ticket-tabs button.active { color: #fff; border-color: var(--blue); background: var(--blue); }
 .seat-layout-name { display: flex; align-items: center; gap: 6px; margin: 14px 0 8px; color: #667d8f; font-size: 10px; font-weight: 700; }
 .seat-plan { max-width: 100%; margin: 0 auto; padding: 12px; overflow-x: auto; border: 1px solid #e2e8ed; border-radius: 12px; background: #fff; }
