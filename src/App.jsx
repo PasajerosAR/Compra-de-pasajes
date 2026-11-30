@@ -1349,6 +1349,21 @@ function TicketsPage({ onTrack }) {
     void supabase.rpc('passenger_my_passes').then(({ data }) => { if (active) setPasses(data ?? []); });
     return () => { active = false; };
   }, [reloadKey]);
+  const [tab, setTab] = useState('upcoming');
+  // Próximos: válidos por usar · Usados: abordados · Vencidos: válidos que nunca se usaron y la salida ya pasó · Cancelados
+  const bucketOf = (ticket) => {
+    if (ticket.ticket_status === 'cancelled') return 'cancelled';
+    if (ticket.ticket_status === 'boarded') return 'used';
+    const gone = ['completed', 'cancelled'].includes(ticket.trip_status) || (ticket.trip_status === 'scheduled' && new Date(ticket.scheduled_departure).getTime() < Date.now() - 3600 * 1000);
+    return gone ? 'expired' : 'upcoming';
+  };
+  const byTab = { upcoming: [], used: [], expired: [], cancelled: [] };
+  tickets.forEach((ticket) => byTab[bucketOf(ticket)].push(ticket));
+  const time = (ticket) => new Date(ticket.scheduled_departure).getTime();
+  byTab.upcoming.sort((a, b) => time(a) - time(b));
+  ['used', 'expired', 'cancelled'].forEach((key) => byTab[key].sort((a, b) => time(b) - time(a)));
+  const tabs = [['upcoming', 'Próximos'], ['used', 'Usados'], ['expired', 'Vencidos'], ['cancelled', 'Cancelados']];
+  const emptyText = { upcoming: 'No tenés pasajes próximos.', used: 'Todavía no usaste ningún pasaje.', expired: 'No tenés pasajes vencidos.', cancelled: 'No tenés pasajes cancelados.' };
   return <section className="flow-page tickets-page">
     <div className="section-heading"><div><span className="eyebrow muted-eyebrow">TU HISTORIAL</span><h1>Mis pasajes</h1></div></div>
     {error && <Notice kind="error">{error}</Notice>}
@@ -1363,7 +1378,9 @@ function TicketsPage({ onTrack }) {
     </div>}
     {loading && <p className="loading-state">Cargando tus pasajes...</p>}
     {!loading && tickets.length === 0 && <div className="empty-state"><span>▣</span><h2>Todavía no tenés pasajes asociados</h2><p>Los pasajes comprados en boletería aparecerán acá cuando coincidan tu DNI y correo.</p><p>La compra desde esta web estará disponible cuando se active el pago online.</p></div>}
-    <div className="ticket-list">{tickets.map((ticket) => <TicketCard key={ticket.ticket_id} ticket={ticket} onTrack={onTrack} onChanged={() => setReloadKey((n) => n + 1)} />)}</div>
+    {!loading && tickets.length > 0 && <div className="ticket-tabs" role="tablist" aria-label="Estado de los pasajes">{tabs.map(([key, label]) => <button type="button" key={key} role="tab" aria-selected={tab === key} className={tab === key ? 'active' : ''} onClick={() => setTab(key)}>{label} ({byTab[key].length})</button>)}</div>}
+    {!loading && tickets.length > 0 && byTab[tab].length === 0 && <p className="muted">{emptyText[tab]}</p>}
+    <div className="ticket-list">{byTab[tab].map((ticket) => <TicketCard key={ticket.ticket_id} ticket={ticket} onTrack={onTrack} onChanged={() => setReloadKey((n) => n + 1)} />)}</div>
   </section>;
 }
 
