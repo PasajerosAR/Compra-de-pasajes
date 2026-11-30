@@ -1350,6 +1350,15 @@ function TicketsPage({ onTrack }) {
     return () => { active = false; };
   }, [reloadKey]);
   const [tab, setTab] = useState('upcoming');
+  // Vigentes: no dados de baja, no vencidos y con viajes disponibles. El resto queda en "Abonos anteriores".
+  const passActive = (pass) => pass.status !== 'cancelled' && pass.expires_at > new Date().toISOString() && pass.trips_left > 0;
+  const activePasses = passes.filter(passActive);
+  const pastPasses = passes.filter((pass) => !passActive(pass));
+  const passCard = (pass) => <article className="pass-card" key={pass.pass_id}>
+      <div><span className="eyebrow muted-eyebrow">{pass.company_name}</span><h3>{pass.place_a_name} ↔ {pass.place_b_name}{pass.seat_class ? ` · ${pass.seat_class}` : ''}</h3><small>Vale: {passDaysText(pass.day_types, pass.company_id).toLowerCase()}</small></div>
+      <div className="pass-count"><strong>{pass.trips_left}</strong><span>de {pass.trips_total} viajes</span></div>
+      <small>{pass.status === 'cancelled' ? 'Dado de baja' : pass.expires_at <= new Date().toISOString() ? `Venció el ${formatDate(pass.expires_at)}` : pass.trips_left === 0 ? 'Sin viajes disponibles' : `Vence el ${formatDate(pass.expires_at)}`}</small>
+    </article>;
   // Próximos: válidos por usar · Usados: abordados · Vencidos: válidos que nunca se usaron y la salida ya pasó · Cancelados
   const bucketOf = (ticket) => {
     if (ticket.ticket_status === 'cancelled') return 'cancelled';
@@ -1369,12 +1378,10 @@ function TicketsPage({ onTrack }) {
     {error && <Notice kind="error">{error}</Notice>}
     {passes.length > 0 && <div className="pass-list">
       <h2>Mis abonos</h2>
-      {passes.map((pass) => <article className="pass-card" key={pass.pass_id}>
-        <div><span className="eyebrow muted-eyebrow">{pass.company_name}</span><h3>{pass.place_a_name} ↔ {pass.place_b_name}{pass.seat_class ? ` · ${pass.seat_class}` : ''}</h3><small>Vale: {passDaysText(pass.day_types, pass.company_id).toLowerCase()}</small></div>
-        <div className="pass-count"><strong>{pass.trips_left}</strong><span>de {pass.trips_total} viajes</span></div>
-        <small>{pass.status === 'cancelled' ? 'Dado de baja' : pass.expires_at <= new Date().toISOString() ? `Venció el ${formatDate(pass.expires_at)}` : pass.trips_left === 0 ? 'Sin viajes disponibles' : `Vence el ${formatDate(pass.expires_at)}`}</small>
-      </article>)}
-      <p className="muted">Para usarlo, buscá un viaje de ese tramo y elegí “Usar 1 viaje del abono”.</p>
+      {activePasses.map((pass) => passCard(pass))}
+      {activePasses.length === 0 && <p className="muted">No tenés abonos vigentes.</p>}
+      {pastPasses.length > 0 && <details className="pass-past"><summary>Abonos anteriores ({pastPasses.length})</summary>{pastPasses.map((pass) => passCard(pass))}</details>}
+      {activePasses.length > 0 && <p className="muted">Para usarlo, buscá un viaje de ese tramo y elegí “Usar 1 viaje del abono”.</p>}
     </div>}
     {loading && <p className="loading-state">Cargando tus pasajes...</p>}
     {!loading && tickets.length === 0 && <div className="empty-state"><span>▣</span><h2>Todavía no tenés pasajes asociados</h2><p>Los pasajes comprados en boletería aparecerán acá cuando coincidan tu DNI y correo.</p><p>La compra desde esta web estará disponible cuando se active el pago online.</p></div>}
