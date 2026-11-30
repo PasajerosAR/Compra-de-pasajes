@@ -69,6 +69,15 @@ function formatPrice(value) {
   return new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 2 }).format(Number(value));
 }
 
+// Pantallas principales que se recuerdan en la dirección (?seccion=...) para que F5 no vuelva al inicio
+const URL_SECTIONS = ['tickets', 'account', 'passes', 'companies'];
+const sectionFromUrl = () => {
+  const query = new URLSearchParams(window.location.search);
+  if (query.get('viaje')) return 'tracking';
+  const saved = query.get('seccion');
+  return URL_SECTIONS.includes(saved) ? saved : 'search';
+};
+
 const DEFAULT_VIEW = { section: 'search', stage: 'results', trip: null, tracking: null, back: 'tickets' };
 const viewKeyOf = (v) => `${v.section}|${v.stage}|${v.trip?.trip_id ?? ''}|${v.trip?.from_stop_id ?? ''}|${v.tracking ?? ''}`;
 const defaultViewState = () => ({ view: DEFAULT_VIEW, viewKey: viewKeyOf(DEFAULT_VIEW) });
@@ -154,7 +163,7 @@ export default function App() {
 }
 
 function ConnectedApp() {
-  const [section, setSection] = useState(() => (new URLSearchParams(window.location.search).get('viaje') ? 'tracking' : 'search'));
+  const [section, setSection] = useState(sectionFromUrl);
   const [stage, setStage] = useState('results');
   const [session, setSession] = useState(null);
   const [places, setPlaces] = useState([]);
@@ -309,6 +318,8 @@ function ConnectedApp() {
     const url = new URL(window.location.href);
     if (section === 'tracking' && trackingTrip) url.searchParams.set('viaje', trackingTrip);
     else url.searchParams.delete('viaje');
+    if (URL_SECTIONS.includes(section)) url.searchParams.set('seccion', section);
+    else url.searchParams.delete('seccion');
     if (firstView.current) {
       firstView.current = false;
       window.history.replaceState({ ...(window.history.state ?? {}), ...state }, '', url);
