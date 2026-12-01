@@ -3,6 +3,7 @@ import QRCode from 'qrcode';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { configured, supabase } from './supabase';
+import logoMaleta from './assets/logo-maleta.png';
 import { findPlaceByInput, normalizeText, placeLabel } from './places';
 import { seatColumnTemplate } from './seatGrid';
 import { printTicketA4 } from './ticketPrint';
@@ -701,7 +702,7 @@ function ConnectedApp() {
       <header className="topbar">
         <div className="topbar-inner">
           <button className="brand" onClick={() => { navigate('search'); resetSearch(); }} aria-label="Pasajeros.ar, ir a buscar viaje">
-            <span className="brand-mark"><Icon name="arrow" size={18} /></span><span>pasajeros<span className="brand-dot">.ar</span></span>
+            <img className="brand-mark" src={logoMaleta} alt="" width="21" height="34" /><span>pasajeros<span className="brand-dot">.ar</span></span>
           </button>
           <nav className="desktop-nav" aria-label="Navegación principal">
             <button className={section === 'search' ? 'nav-link active' : 'nav-link'} onClick={() => navigate('search')}>Buscar viaje</button>
@@ -1542,8 +1543,8 @@ const stopPinIcon = (selected, passed) => L.divIcon({
 const unitIcon = (heading, label) => L.divIcon({
   className: 'unit-marker',
   html: `<div class="unit-arrow" style="transform: rotate(${Number.isFinite(heading) ? heading : 0}deg)">${Number.isFinite(heading)
-    ? '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 2 20 21l-8-4-8 4z" fill="#12618e" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>'
-    : '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="#12618e" stroke="#fff" stroke-width="2"/></svg>'}</div>${label ? `<span class="unit-label">Interno ${String(label).replace(/[<>&"]/g, '')}</span>` : ''}`,
+    ? '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 2 20 21l-8-4-8 4z" fill="#0b7a33" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>'
+    : '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="#0b7a33" stroke="#fff" stroke-width="2"/></svg>'}</div>${label ? `<span class="unit-label">Interno ${String(label).replace(/[<>&"]/g, '')}</span>` : ''}`,
   iconSize: [30, 30], iconAnchor: [15, 15]
 });
 
@@ -1569,7 +1570,7 @@ function TrackingMap({ data, selectedId, onSelect }) {
     stopLayerRef.current.clearLayers();
     const points = [];
     if (data.route_path?.length) {
-      L.polyline(data.route_path.map(([lat, lng]) => [lat, lng]), { color: '#12618e', weight: 5, opacity: 0.75 }).addTo(stopLayerRef.current);
+      L.polyline(data.route_path.map(([lat, lng]) => [lat, lng]), { color: '#0b7a33', weight: 5, opacity: 0.75 }).addTo(stopLayerRef.current);
       data.route_path.forEach(([lat, lng]) => points.push([lat, lng]));
     }
     data.stops.filter((stop) => stop.lat != null && stop.lng != null).forEach((stop) => {

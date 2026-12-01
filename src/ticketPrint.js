@@ -50,14 +50,14 @@ async function ticketHtml(t, info) {
     </section>`.replace(/<br><br>/g, ' ');
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Pasaje</title><style>
     @page { size: A4; margin: 12mm } body { font-size: 12px } .sheet { width: 100%; max-width: 186mm; min-height: 260mm; margin: 0 auto }
-    :root { --brand: #0f5c8c; --brand-soft: #e4f0f8; --ink: #20364a; --muted: #5c6c79; --line: #c8d4de }
+    :root { --brand: #0b7a33; --brand-soft: #e4f0f8; --ink: #20364a; --muted: #5c6c79; --line: #c8d4de }
     * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact }
     body { font-family: Arial, Helvetica, sans-serif; color: var(--ink); margin: 0 }
     .sheet { page-break-after: always; break-after: page; background: #fff }
     .sheet:last-child { page-break-after: auto; break-after: auto }
     .label, .eyebrow { display: block; color: var(--muted); font-size: 9px; letter-spacing: .06em; margin-bottom: 5px }
     .brand-header { min-height: 72px; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; background: var(--brand); color: #fff; border-radius: 8px 8px 0 0 }
-    .brand-header .eyebrow, .document-label span { color: #d9edf8; margin: 0 }
+    .brand-header .eyebrow, .document-label span { color: #daf7e3; margin: 0 }
     h1 { font-size: 20px; line-height: 1.15; margin: 4px 0 0; overflow-wrap: anywhere }
     .document-label { display: grid; gap: 5px; text-align: right; font-size: 11px }
     .document-label span { font-size: 9px; letter-spacing: .08em }
