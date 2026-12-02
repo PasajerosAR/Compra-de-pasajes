@@ -823,7 +823,10 @@ function SearchResults(props) {
       <span>Mostrando pasajes de <strong>{company.company_name}</strong></span>
       <button className="text-button" onClick={onClearCompany}>Ver todas las empresas</button>
     </div>}
-    <section className="hero" aria-label="Pasajeros.ar"><img src={heroBus} alt="Micro de Pasajeros.ar al atardecer" /></section>
+    <section className="hero">
+      <img src={heroBus} alt="" aria-hidden="true" />
+      <div className="hero-copy"><span className="eyebrow"><span className="eyebrow-dot" /> TU PRÓXIMO VIAJE, MÁS CERCA</span><h1>El camino empieza<br className="desktop-break" /> con un pasaje.</h1><p>Compará horarios y recorridos de distintas empresas en un solo sitio.</p></div>
+    </section>
     <section className="search-panel" aria-label="Buscar servicios">
       <form className="search-form" onSubmit={onSearch}>
         <label className="field location-field"><span className="field-label">ORIGEN</span><span className="field-control"><Icon name="pin" size={18} /><PlaceInput label="Origen" value={originInput} onChange={onOriginInput} places={places} placeholder="¿Desde dónde salís?" required={!company} disabled={placesLoading} /></span></label>
