@@ -779,6 +779,7 @@ function ConnectedApp() {
               }
               return current.length < Number(passengerCount) ? [...current, seat] : current;
             })}
+            onPassengerCount={(count) => { setPassengerCount(String(count)); setSelectedSeats((current) => current.slice(0, count)); }}
             onBack={resetSearch}
           />
         )}
@@ -914,15 +915,17 @@ function CompaniesPage({ companies, loading, error, search, onSearch, onSelect, 
   const filteredCompanies = companies.filter((company) =>
     normalizeText(company.company_name).includes(normalizeText(search)));
   return <section className="companies-page">
+    <div className="page-top has-filters">
     <div className="companies-heading">
       <span className="eyebrow muted-eyebrow">EMPRESAS DE VIAJE</span>
       <h1>Elegí con quién viajar.</h1>
       <p>Buscá una empresa para ver únicamente sus servicios y compartir su página.</p>
     </div>
-    <label className="company-search">
+    <div className="page-filters"><label className="company-search">
       <Icon name="search" size={18} />
       <input type="search" value={search} onChange={(event) => onSearch(event.target.value)} placeholder="Buscar empresa..." aria-label="Buscar empresa" />
-    </label>
+    </label></div>
+    </div>
     {error && <Notice kind="error">{error}</Notice>}
     {loading && <p className="loading-state">Cargando empresas...</p>}
     {!loading && filteredCompanies.length === 0 && <div className="empty-search"><Icon name="bus" size={24} /><h3>{search ? 'No encontramos esa empresa' : 'Todavía no hay empresas disponibles'}</h3><p>Probá con otro nombre o volvé más tarde.</p></div>}
@@ -959,7 +962,7 @@ function TripCard({ trip, onChoose, onTrack }) {
   </article>;
 }
 
-function CheckoutPage({ trip, stops, stopsBusy, seats, seatsBusy, boardingStop, alightingStop, selectedSeats, passengerCount, error, session, paymentBusy, onLogin, onStartPayment, onUsePass, onBoarding, onAlighting, onToggleSeat, onBack }) {
+function CheckoutPage({ trip, stops, stopsBusy, seats, seatsBusy, boardingStop, alightingStop, selectedSeats, passengerCount, error, session, paymentBusy, onLogin, onStartPayment, onUsePass, onBoarding, onAlighting, onToggleSeat, onPassengerCount, onBack }) {
   const [phone, setPhone] = useState('');
   const [additionalPassengers, setAdditionalPassengers] = useState([]);
   const [primaryPassenger, setPrimaryPassenger] = useState({ first_name: '', last_name: '', dni: '', birth_date: '' });
@@ -1040,8 +1043,10 @@ function CheckoutPage({ trip, stops, stopsBusy, seats, seatsBusy, boardingStop, 
       passengerIndex === index ? { ...passenger, [field]: value } : passenger));
   };
   return <section className="flow-page">
+    <div className="page-top">
     <button className="back-button" onClick={onBack}><Icon name="back" size={18} /> Volver a los servicios</button>
     <div className="flow-heading"><span className="eyebrow muted-eyebrow">DETALLES DEL VIAJE</span><h1>Elegí tu tramo y asientos</h1><p>La reserva se mantiene durante 10 minutos mientras completás el pago de prueba.</p></div>
+    </div>
     {error && <Notice kind="error">{error}</Notice>}
     <div className="checkout-grid">
       <div className="form-card">
@@ -1056,7 +1061,7 @@ function CheckoutPage({ trip, stops, stopsBusy, seats, seatsBusy, boardingStop, 
             }} options={originStops.map((stop) => ({ value: stop.stop_id, label: `${stop.stop_position}. ${stop.stop_name}` }))} /></div>
             <div className="input-field"><span>Parada de descenso</span><Select ariaLabel="Parada de descenso" placeholder="Elegí una parada" required value={selectedDestinationIsValid ? alightingStop : ''} disabled={availableDestinations.length === 0} onChange={onAlighting} options={availableDestinations.map((stop) => ({ value: stop.stop_id, label: `${stop.stop_position}. ${stop.stop_name}` }))} /></div>
           </div>
-          {seatsBusy ? <p className="loading-state">Consultando asientos para este tramo...</p> : <SeatPicker seats={seats} selectedSeats={selectedSeats} passengerCount={passengerCount} onToggle={onToggleSeat} />}
+          {seatsBusy ? <p className="loading-state">Consultando asientos para este tramo...</p> : <SeatPicker seats={seats} selectedSeats={selectedSeats} passengerCount={passengerCount} onToggle={onToggleSeat} onPassengerCount={onPassengerCount} />}
         </>}
         {selectedSeats.some((seat) => seat.price == null) && <Notice kind="warning">No hay una tarifa publicada para el tramo y la clase de asiento seleccionados.</Notice>}
         <div className="passenger-form-block">
@@ -1148,8 +1153,8 @@ function CheckoutResultPage({ orderId, kind = 'ticket', onTickets, onSearch }) {
         : status === 'refund_required' ? 'Estamos revisando la devolución'
           : 'Estamos verificando tu pago';
   return <section className="flow-page">
-    <span className="eyebrow muted-eyebrow">ESTADO DE LA COMPRA</span>
-    <h1>{title}</h1>
+    <div className="page-top"><span className="eyebrow muted-eyebrow">ESTADO DE LA COMPRA</span>
+    <h1>{title}</h1></div>
     {error && <Notice kind="error">{error}</Notice>}
     {status === 'approved'
       ? <Notice kind="success">Mercado Pago confirmó la operación. {isPass ? 'Tu abono ya está en “Mis pasajes”, arriba, en “Mis abonos”.' : 'Tus pasajes ya están en “Mis pasajes”.'}</Notice>
@@ -1223,18 +1228,20 @@ function PassesPage({ onBuy, onMine }) {
   </label>;
 
   return <section className="flow-page passes-page">
+    <div className={`page-top${!companyId ? ' has-filters' : ''}`}>
     <div className="section-heading"><div><span className="eyebrow muted-eyebrow">VIAJÁ MÁS, PAGÁ MENOS</span><h1>{company ? company.name : 'Abonos'}</h1></div><button className="button button-secondary" onClick={onMine}>Mis abonos</button></div>
     {companyId && <button className="back-button" onClick={back}><Icon name="back" size={18} /> {routeKey ? `Volver a los tramos de ${company?.name ?? ''}` : 'Volver a las empresas'}</button>}
     {!companyId && <p className="muted">Elegí una empresa y el tramo que hacés seguido. Cada abono es un paquete de viajes válido en los dos sentidos y queda a nombre del DNI de tu cuenta. Después reservás cada viaje desde la búsqueda con “Usar 1 viaje del abono”.</p>}
+    {!companyId && <div className="page-filters">
+      <label className="company-search"><Icon name="search" size={18} /><input type="search" value={companySearch} onChange={(event) => setCompanySearch(event.target.value)} placeholder="Buscar empresa..." aria-label="Buscar empresa" /></label>
+      {placeFilter}
+    </div>}
+    </div>
     {error && <Notice kind="error">{error}</Notice>}
     {loading && <p className="loading-state">Cargando abonos...</p>}
     {!loading && products.length === 0 && !error && <div className="empty-state"><span>▣</span><h2>Todavía no hay abonos a la venta</h2><p>Las empresas que los habiliten aparecerán acá.</p></div>}
 
     {!loading && products.length > 0 && !companyId && <>
-      <div className="pass-filters">
-        <label className="company-search"><Icon name="search" size={18} /><input type="search" value={companySearch} onChange={(event) => setCompanySearch(event.target.value)} placeholder="Buscar empresa..." aria-label="Buscar empresa" /></label>
-        {placeFilter}
-      </div>
       {visibleCompanies.length === 0 && <div className="empty-search"><Icon name="bus" size={24} /><h3>No encontramos abonos con ese filtro</h3><p>Probá con otro nombre de empresa o de localidad.</p></div>}
       <div className="company-directory-grid">
         {visibleCompanies.map((item) => <article className="company-directory-card" key={item.id}>
@@ -1274,7 +1281,7 @@ function PassesPage({ onBuy, onMine }) {
   </section>;
 }
 
-function SeatPicker({ seats, selectedSeats, passengerCount, onToggle }) {
+function SeatPicker({ seats, selectedSeats, passengerCount, onToggle, onPassengerCount }) {
   const floors = [...new Set(seats.map((seat) => Number(seat.floor)))].sort((a, b) => a - b);
   const [activeFloor, setActiveFloor] = useState(floors[0] ?? 1);
   useEffect(() => { if (!floors.includes(activeFloor)) setActiveFloor(floors[0] ?? 1); }, [seats, activeFloor]);
@@ -1286,6 +1293,7 @@ function SeatPicker({ seats, selectedSeats, passengerCount, onToggle }) {
   const cellNames = { driver: 'Chofer', door: 'Puerta', stairs: 'Escalera', toilet: 'Baño', trunk: 'Baúl' };
   return <section className="seat-picker" aria-label="Elegir asientos">
     <div className="seat-picker-heading"><div><h2>Elegí tus asientos</h2><p>Seleccioná {passengerCount} {passengerCount === 1 ? 'lugar' : 'lugares'}.</p></div><span>{free} disponibles</span></div>
+    <div className="seat-count" role="group" aria-label="Cantidad de pasajeros"><span>Pasajeros</span><button type="button" aria-label="Un pasajero menos" disabled={passengerCount <= 1} onClick={() => onPassengerCount(passengerCount - 1)}>−</button><strong>{passengerCount}</strong><button type="button" aria-label="Un pasajero más" disabled={passengerCount >= Math.min(4, free)} onClick={() => onPassengerCount(passengerCount + 1)}>+</button></div>
     {floors.length > 1 && <div className="seat-floor-tabs" role="tablist" aria-label="Piso del vehículo">{floors.map((floor) => <button type="button" key={floor} role="tab" aria-selected={floor === activeFloor} className={floor === activeFloor ? 'active' : ''} onClick={() => setActiveFloor(floor)}>Piso {floor}</button>)}</div>}
     {floorSeats.length === 0 ? <Notice kind="warning">No hay asientos publicados para este piso.</Notice> : <div className="seat-plan" role="group" aria-label={`Asientos del piso ${activeFloor}`}><div className="seat-front">Frente de la unidad</div>{rows.map((row) => <div className="seat-row live-seat-row" key={row} style={{ gridTemplateColumns: columnTemplate }}>{floorCells.filter((cell) => Number(cell.row_idx) === row).map((cell) => {
       if (cell.cell_kind !== 'seat') {
@@ -1330,7 +1338,7 @@ function AuthPage({ mode, setMode, onSuccess }) {
     onSuccess();
   };
   return <section className="account-page">
-    <div className="flow-heading"><span className="eyebrow muted-eyebrow">TU CUENTA DE PASAJERO</span><h1>Todos tus viajes, en un solo lugar.</h1><p>Consultá tus pasajes y códigos QR cuando los necesites.</p></div>
+    <div className="page-top"><div className="flow-heading"><span className="eyebrow muted-eyebrow">TU CUENTA DE PASAJERO</span><h1>Todos tus viajes, en un solo lugar.</h1><p>Consultá tus pasajes y códigos QR cuando los necesites.</p></div></div>
     <form className="form-card account-card" onSubmit={submit}>
       <div className="account-icon"><Icon name="user" size={24} /></div>
       <div className="account-mode-switch" role="group" aria-label="Tipo de acceso"><button type="button" className={mode === 'login' ? 'selected' : ''} onClick={() => { setMode('login'); setMessage(null); }}>Ingresar</button><button type="button" className={mode === 'signup' ? 'selected' : ''} onClick={() => { setMode('signup'); setMessage(null); }}>Crear cuenta</button></div>
@@ -1409,7 +1417,10 @@ function TicketsPage({ onTrack }) {
   const tabs = [['upcoming', 'Próximos'], ['used', 'Usados'], ['expired', 'Vencidos'], ['cancelled', 'Cancelados']];
   const emptyText = { upcoming: 'No tenés pasajes próximos.', used: 'Todavía no usaste ningún pasaje.', expired: 'No tenés pasajes vencidos.', cancelled: 'No tenés pasajes cancelados.' };
   return <section className="flow-page tickets-page">
+    <div className="page-top has-filters">
     <div className="section-heading"><div><span className="eyebrow muted-eyebrow">TU HISTORIAL</span><h1>Mis pasajes</h1></div></div>
+    {!loading && tickets.length > 0 && <div className="page-filters"><div className="ticket-tabs" role="tablist" aria-label="Estado de los pasajes">{tabs.map(([key, label]) => <button type="button" key={key} role="tab" aria-selected={tab === key} className={tab === key ? 'active' : ''} onClick={() => setTab(key)}>{label} ({byTab[key].length})</button>)}</div></div>}
+    </div>
     {error && <Notice kind="error">{error}</Notice>}
     {passes.length > 0 && <div className="pass-list">
       <h2>Mis abonos</h2>
@@ -1420,7 +1431,6 @@ function TicketsPage({ onTrack }) {
     </div>}
     {loading && <p className="loading-state">Cargando tus pasajes...</p>}
     {!loading && tickets.length === 0 && <div className="empty-state"><span>▣</span><h2>Todavía no tenés pasajes asociados</h2><p>Los pasajes comprados en boletería aparecerán acá cuando coincidan tu DNI y correo.</p><p>La compra desde esta web estará disponible cuando se active el pago online.</p></div>}
-    {!loading && tickets.length > 0 && <div className="ticket-tabs" role="tablist" aria-label="Estado de los pasajes">{tabs.map(([key, label]) => <button type="button" key={key} role="tab" aria-selected={tab === key} className={tab === key ? 'active' : ''} onClick={() => setTab(key)}>{label} ({byTab[key].length})</button>)}</div>}
     {!loading && tickets.length > 0 && byTab[tab].length === 0 && <p className="muted">{emptyText[tab]}</p>}
     <div className="ticket-list">{byTab[tab].map((ticket) => <TicketCard key={ticket.ticket_id} ticket={ticket} onTrack={onTrack} onChanged={() => setReloadKey((n) => n + 1)} />)}</div>
   </section>;

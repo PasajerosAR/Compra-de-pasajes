@@ -802,3 +802,33 @@ select option::checkmark { color: var(--brand); }
 }
 .field-control .select-trigger:focus-visible, .field-control .select.open .select-trigger { border: 0; box-shadow: none; }
 .field-control .select-trigger:focus-visible .select-value { text-decoration: underline; text-decoration-color: var(--lime); text-decoration-thickness: 3px; text-underline-offset: 4px; }
+/* ===== Encabezado negro de las secciones (igual al inicio) ===== */
+.flow-page, .companies-page, .account-page { padding-top: 0; }
+.page-top { position: relative; isolation: isolate; margin-bottom: 28px; padding: 44px 0 38px; color: #fff; }
+.page-top::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: calc(50% - 50vw); right: calc(50% - 50vw); background: var(--ink); }
+.page-top.has-filters { margin-bottom: 64px; padding-bottom: 0; }
+.page-top h1, .page-top .flow-heading h1, .page-top .section-heading h1, .page-top .companies-heading h1 { color: #fff; }
+.page-top .flow-heading, .page-top .companies-heading { margin-bottom: 0; }
+.page-top p, .page-top .muted, .page-top .flow-heading p, .page-top .companies-heading p { color: #c9c9c3; }
+.page-top .muted { max-width: 640px; margin: 14px 0 0; font-size: 16px; line-height: 1.55; }
+.page-top .back-button { margin-bottom: 18px; color: #fff; }
+.page-top .back-button:hover { color: var(--lime); }
+.page-top .button-secondary { color: #fff; border-color: #fff; }
+.page-top .button-secondary:hover { color: var(--ink); border-color: var(--lime); background: var(--lime); }
+.page-top .section-heading { margin-bottom: 0; }
+.page-filters { position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; margin: 30px 0 -34px; padding: 10px; border-radius: 24px; background: var(--lime); box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .45); }
+.page-filters .company-search { max-width: none; height: 56px; margin: 0; border: 0; border-radius: 16px; background: #fff; }
+.page-filters .ticket-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.page-filters .ticket-tabs button { min-height: 56px; color: var(--ink); border: 0; border-radius: 16px; background: #fff; }
+.page-filters .ticket-tabs button.active { color: var(--lime); background: var(--ink); }
+.seat-count { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; color: var(--muted); font-size: 14px; font-weight: 700; }
+.seat-count span { margin-right: auto; }
+.seat-count button { width: 38px; height: 38px; display: grid; place-items: center; color: var(--ink); border: 2px solid var(--ink); border-radius: 12px; background: #fff; font-size: 20px; font-weight: 800; line-height: 1; cursor: pointer; }
+.seat-count button:hover:not(:disabled) { background: var(--lime); }
+.seat-count button:disabled { opacity: .35; cursor: not-allowed; }
+.seat-count strong { min-width: 22px; color: var(--ink); font-family: var(--display); font-size: 22px; text-align: center; }
+@media (max-width: 760px) {
+  .page-top { padding: 28px 0 30px; }
+  .page-top.has-filters { padding-bottom: 0; }
+  .page-filters .ticket-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
