@@ -4,7 +4,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { configured, supabase } from './supabase';
 import logoMaleta from './assets/logo-maleta.png';
-import heroFoto from './assets/hero-foto.jpg';
+import heroFoto from './assets/hero-foto.webp';
 import { findPlaceByInput, normalizeText, placeLabel } from './places';
 import { seatColumnTemplate } from './seatGrid';
 import { printTicketA4 } from './ticketPrint';
