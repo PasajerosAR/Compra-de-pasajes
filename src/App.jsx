@@ -3,7 +3,8 @@ import QRCode from 'qrcode';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { configured, supabase } from './supabase';
-import logoMaleta from './assets/logo-maleta.png';
+import logoMaleta from './assets/logo-maleta.png'
+import heroBus from './assets/hero-bus.jpg';
 import { findPlaceByInput, normalizeText, placeLabel } from './places';
 import { seatColumnTemplate } from './seatGrid';
 import { printTicketA4 } from './ticketPrint';
@@ -822,10 +823,7 @@ function SearchResults(props) {
       <span>Mostrando pasajes de <strong>{company.company_name}</strong></span>
       <button className="text-button" onClick={onClearCompany}>Ver todas las empresas</button>
     </div>}
-    <section className="hero">
-      <div className="hero-copy"><span className="eyebrow"><span className="eyebrow-dot" /> TU PRÓXIMO VIAJE, MÁS CERCA</span><h1>El camino empieza<br className="desktop-break" /> con un pasaje.</h1><p>Compará horarios y recorridos de distintas empresas en un solo sitio.</p></div>
-      <div className="hero-decoration" aria-hidden="true"><span className="route-line" /><span className="route-dot route-dot-one" /><span className="route-dot route-dot-two" /><span className="route-label route-label-one">Origen</span><span className="route-label route-label-two">Destino</span><span className="hero-stamp"><Icon name="bus" size={28} /></span></div>
-    </section>
+    <section className="hero" aria-label="Pasajeros.ar"><img src={heroBus} alt="Micro de Pasajeros.ar al atardecer" /></section>
     <section className="search-panel" aria-label="Buscar servicios">
       <form className="search-form" onSubmit={onSearch}>
         <label className="field location-field"><span className="field-label">ORIGEN</span><span className="field-control"><Icon name="pin" size={18} /><PlaceInput label="Origen" value={originInput} onChange={onOriginInput} places={places} placeholder="¿Desde dónde salís?" required={!company} disabled={placesLoading} /></span></label>
