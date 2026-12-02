@@ -10,7 +10,7 @@
   --ink: #162538;
   --muted: #78889a;
   --line: #e7ebf0;
-  --brand: #0b7a33;
+  --brand: #750E21;
   --brand-dark: #075f27;
   --brand-light: #ebfaef;
   --orange: #e97c4a;
@@ -82,9 +82,9 @@ h1, h2, h3, p { margin-top: 0; }
 .company-avatar.green { color: #267c61; background: #e9f5ef; }
 .trust-row { display: flex; flex-wrap: wrap; gap: 22px; margin: 20px 0 0; color: #8292a1; font-size: 10px; }
 .trust-row span { display: inline-flex; align-items: center; gap: 6px; }
-.trust-row svg { color: #54a46c; }
+.trust-row svg { color: #E3651D; }
 .aside-card { padding: 19px; border: 1px solid #e7edf1; border-radius: 13px; background: #fff; }
-.aside-icon, .account-icon { width: 42px; height: 42px; display: grid; place-items: center; color: var(--brand); border-radius: 12px; background: #ebf8ef; }
+.aside-icon, .account-icon { width: 42px; height: 42px; display: grid; place-items: center; color: var(--brand); border-radius: 12px; background: #bfd754; }
 .aside-card h3 { margin: 14px 0 7px; font-family: "Segoe UI", Arial, sans-serif; font-size: 15px; letter-spacing: -.3px; }
 .aside-card p { margin: 0; color: #8190a0; font-size: 11px; line-height: 1.65; }
 .company-filter-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 18px 0 38px; padding: 11px 15px; color: #456277; border: 1px solid #ddf0e3; border-radius: 9px; background: #f0fcf4; font-size: 12px; }
@@ -114,7 +114,7 @@ h1, h2, h3, p { margin-top: 0; }
 .text-button { display: inline-flex; align-items: center; gap: 5px; margin: 13px 0 17px; padding: 0; color: var(--brand); border: 0; background: transparent; font-size: 11px; font-weight: 700; }
 .aside-divider { height: 1px; background: #edf0f3; }
 .aside-note { display: flex; gap: 8px; margin-top: 14px; color: #718395; font-size: 10px; line-height: 1.5; }
-.aside-note svg { flex: 0 0 auto; color: #6291a8; }
+.aside-note svg { flex: 0 0 auto; color: #E3651D; }
 
 .flow-page { max-width: 950px; margin: 0 auto; padding: 36px 0 30px; }
 .back-button { display: inline-flex; align-items: center; gap: 5px; margin: 0 0 24px; padding: 0; color: #607588; border: 0; background: transparent; font-size: 12px; font-weight: 600; }
@@ -173,7 +173,7 @@ h1, h2, h3, p { margin-top: 0; }
 .consent { display: flex; align-items: start; gap: 9px; margin: 17px 0; color: #728396; font-size: 10px; line-height: 1.5; }
 .consent input { margin-top: 2px; accent-color: var(--brand); }
 .demo-callout { display: flex; gap: 10px; padding: 12px; border: 1px solid #e6edf2; border-radius: 9px; background: #f7fafc; color: #657b8f; }
-.demo-callout > svg { flex: 0 0 auto; color: #6289a1; }
+.demo-callout > svg { flex: 0 0 auto; color: #E3651D; }
 .demo-callout p { margin: 0; font-size: 10px; line-height: 1.6; }
 .demo-callout strong { color: #445e73; }
 .form-submit { width: 50%; margin-top: 17px;}
@@ -181,7 +181,7 @@ h1, h2, h3, p { margin-top: 0; }
 .summary-card h2 { display: flex; align-items: center; gap: 7px; margin: 12px 0 5px; font-family: "Segoe UI", Arial, sans-serif; font-size: 17px; letter-spacing: -.4px; }
 .summary-card h2 svg { color: var(--brand); }
 .summary-date { display: flex; align-items: center; gap: 6px; margin: 0; color: #8090a0; font-size: 11px; }
-.summary-date svg { color: #5fa474; }
+.summary-date svg { color: #E3651D; }
 .summary-divider { height: 1px; margin: 17px 0; background: #edf0f3; }
 .seat-picker { margin: 0 0 20px; padding: 16px; border: 1px solid #e3eaf0; border-radius: 11px; background: #fbfcfd; }
 .seat-picker-heading { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
@@ -268,7 +268,7 @@ h1, h2, h3, p { margin-top: 0; }
 .passenger-details span { color: #8795a3; font-size: 9px; }
 .passenger-details strong { overflow-wrap: anywhere; color: #354a5c; font-size: 11px; }
 .ticket-security { display: flex; align-items: center; gap: 8px; margin-top: 18px; padding: 11px; color: #61798b; border-radius: 8px; background: #f5fbf7; font-size: 10px; line-height: 1.45; }
-.ticket-security svg { flex: 0 0 auto; color: #559969; }
+.ticket-security svg { flex: 0 0 auto; color: #E3651D; }
 .ticket-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 16px; }
 .ticket-actions .button { min-height: 40px; font-size: 11px; }
 .ticket-email-status { margin-top: 12px; }
@@ -306,7 +306,7 @@ h1, h2, h3, p { margin-top: 0; }
 .footer > div { display: flex; align-items: center; gap: 12px; }
 .footer-brand { color: #24394b; font-family: "Segoe UI", Arial, sans-serif; font-size: 13px; font-weight: 800; }
 .footer-demo { display: inline-flex; align-items: center; gap: 5px; }
-.footer-demo svg { color: #8297a7; }
+.footer-demo svg { color: #E3651D; }
 .mobile-nav { display: none; }
 
 @media (max-width: 1000px) {
