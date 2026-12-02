@@ -803,7 +803,12 @@ function ConnectedApp() {
       </main>
 
       <footer className="footer">
-        <div><span className="footer-brand">pasajeros<span>.ar</span></span><span>Una forma más simple de viajar.</span></div>
+        <div className="footer-brand">
+          <button className="brand" onClick={() => { navigate('search'); resetSearch(); }} aria-label="Pasajeros.ar, ir a buscar viaje">
+            <img className="brand-mark" src={logoMaleta} alt="" width="30" height="46" /><span>pasajeros<span className="brand-dot">.ar</span></span>
+          </button>
+          <span className="footer-tagline">Una forma más simple de viajar.</span>
+        </div>
         <span className="footer-demo"><Icon name="info" size={15} /> Compras web en modo de prueba · hasta 4 pasajes por operación</span>
       </footer>
       <nav className="mobile-nav" aria-label="Navegación inferior">
@@ -1424,7 +1429,6 @@ function TicketsPage({ onTrack }) {
 function TicketCard({ ticket, onTrack, onChanged }) {
   const [qr, setQr] = useState('');
   const [printBusy, setPrintBusy] = useState(false);
-  // imprime solo este pasaje, con los mismos datos y el mismo diseño A4 que la ventanilla
   const printThis = async () => {
     const paymentLabels = { cash: 'Efectivo', debit: 'Débito', credit: 'Crédito', transfer: 'Transferencia', mp: 'Mercado Pago', pass: 'Abono', complimentary: 'Sin cargo' };
     setPrintBusy(true);
@@ -1468,7 +1472,11 @@ function TicketCard({ ticket, onTrack, onChanged }) {
     <div className="ticket-route"><div><span>FECHA Y SALIDA</span><strong>{formatTime(ticket.scheduled_departure)}</strong><small>{formatDate(departureDay(ticket))}</small></div><div className="ticket-route-line"><i /><Icon name="arrow" size={19} /><i /></div><div className="ticket-destination"><span>RECORRIDO</span><strong>{ticket.route_name}</strong><small>{ticket.company_name}</small></div></div>
     <div className="ticket-stop-details"><span><small>PARADA DE ASCENSO</small><strong>{ticket.from_stop}</strong></span><span><small>PARADA DE DESCENSO</small><strong>{ticket.to_stop}</strong></span></div>
     <div className="ticket-details"><div className="qr-placeholder">{qr ? <img src={qr} alt={`Código QR del pasaje de servicio ${ticket.service_code}`} /> : <span>Generando QR…</span>}<small>Presentá este código al conductor</small></div><div className="passenger-details"><span>Pasajero</span><strong>{ticket.passenger_name}</strong><span>DNI</span><strong>{ticket.passenger_dni}</strong><span>Correo</span><strong>{ticket.passenger_email}</strong><span>Asiento</span><strong>{ticket.seat_label ?? 'Sin asignar'}</strong><span>Importe</span><strong>{formatPrice(ticket.price)}</strong></div></div>
-    <div className="ticket-actions"><button className="button button-primary" disabled={ticket.ticket_status === 'cancelled' || printBusy} onClick={() => void printThis()}><Icon name="ticket" size={17} /> {printBusy ? 'Preparando...' : 'Imprimir / guardar PDF'}</button>{['scheduled', 'in_progress'].includes(ticket.trip_status) && ticket.ticket_status !== 'cancelled' && <button className="button button-secondary" onClick={() => onTrack(ticket.trip_id)}><Icon name="track" size={17} /> Seguir unidad</button>}{ticket.pass_id && ticket.trip_status === 'scheduled' && ticket.ticket_status === 'valid' && <button className="button button-secondary" disabled={cancelBusy} onClick={() => void cancelPassTicket()}>{cancelBusy ? 'Cancelando...' : 'Cancelar pasaje'}</button>}</div>
+    <div className="ticket-actions">
+      <button className="button button-primary" disabled={ticket.ticket_status === 'cancelled' || printBusy} onClick={() => void printThis()}><Icon name="ticket" size={17} /> {printBusy ? 'Preparando...' : 'Imprimir / guardar PDF'}</button>
+      {['scheduled', 'in_progress'].includes(ticket.trip_status) && ticket.ticket_status !== 'cancelled' && <button className="button button-secondary" onClick={() => onTrack(ticket.trip_id)}><Icon name="track" size={17} /> Seguir unidad</button>}
+      {ticket.pass_id && ticket.trip_status === 'scheduled' && ticket.ticket_status === 'valid' && <button className="button button-secondary" disabled={cancelBusy} onClick={() => void cancelPassTicket()}>{cancelBusy ? 'Cancelando...' : 'Cancelar pasaje'}</button>}
+    </div>
     {cancelError && <Notice kind="error">{cancelError}</Notice>}
   </article>;
 }
@@ -1552,17 +1560,17 @@ function TrackingPage({ tripId, onBack, backLabel }) {
   </section>;
 }
 
-// Parada: pin rojo. Unidad: flecha que apunta al rumbo, con el numero de interno al lado.
+// Parada: pin bordó. Unidad: flecha que apunta al rumbo, con el número de interno al lado.
 const stopPinIcon = (selected, passed) => L.divIcon({
   className: 'stop-pin',
-  html: `<svg viewBox="0 0 24 32" width="${selected ? 30 : 22}" height="${selected ? 40 : 29}" style="opacity:${passed ? 0.55 : 1}" aria-hidden="true"><path d="M12 0C5.4 0 0 5.2 0 11.7 0 20.6 12 32 12 32s12-11.4 12-20.3C24 5.2 18.6 0 12 0z" fill="#d93025" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="11.5" r="4.2" fill="#fff"/></svg>`,
+  html: `<svg viewBox="0 0 24 32" width="${selected ? 30 : 22}" height="${selected ? 40 : 29}" style="opacity:${passed ? 0.55 : 1}" aria-hidden="true"><path d="M12 0C5.4 0 0 5.2 0 11.7 0 20.6 12 32 12 32s12-11.4 12-20.3C24 5.2 18.6 0 12 0z" fill="#750e21" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="11.5" r="4.2" fill="#fff"/></svg>`,
   iconSize: selected ? [30, 40] : [22, 29], iconAnchor: selected ? [15, 40] : [11, 29]
 });
 const unitIcon = (heading, label) => L.divIcon({
   className: 'unit-marker',
   html: `<div class="unit-arrow" style="transform: rotate(${Number.isFinite(heading) ? heading : 0}deg)">${Number.isFinite(heading)
-    ? '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 2 20 21l-8-4-8 4z" fill="#0b7a33" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>'
-    : '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="#0b7a33" stroke="#fff" stroke-width="2"/></svg>'}</div>${label ? `<span class="unit-label">Interno ${String(label).replace(/[<>&"]/g, '')}</span>` : ''}`,
+    ? '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 2 20 21l-8-4-8 4z" fill="#e3651d" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>'
+    : '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="#e3651d" stroke="#fff" stroke-width="2"/></svg>'}</div>${label ? `<span class="unit-label">Interno ${String(label).replace(/[<>&"]/g, '')}</span>` : ''}`,
   iconSize: [30, 30], iconAnchor: [15, 15]
 });
 
@@ -1588,7 +1596,7 @@ function TrackingMap({ data, selectedId, onSelect }) {
     stopLayerRef.current.clearLayers();
     const points = [];
     if (data.route_path?.length) {
-      L.polyline(data.route_path.map(([lat, lng]) => [lat, lng]), { color: '#0b7a33', weight: 5, opacity: 0.75 }).addTo(stopLayerRef.current);
+      L.polyline(data.route_path.map(([lat, lng]) => [lat, lng]), { color: '#750e21', weight: 5, opacity: 0.75 }).addTo(stopLayerRef.current);
       data.route_path.forEach(([lat, lng]) => points.push([lat, lng]));
     }
     data.stops.filter((stop) => stop.lat != null && stop.lng != null).forEach((stop) => {
