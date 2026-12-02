@@ -3,8 +3,8 @@ import QRCode from 'qrcode';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { configured, supabase } from './supabase';
-import logoMaleta from './assets/logo-maleta.png'
-import heroBus from './assets/hero-bus.jpg';
+import logoMaleta from './assets/logo-maleta.png';
+import heroFoto from './assets/hero-foto.jpg';
 import { findPlaceByInput, normalizeText, placeLabel } from './places';
 import { seatColumnTemplate } from './seatGrid';
 import { printTicketA4 } from './ticketPrint';
@@ -15,6 +15,7 @@ const today = () => {
 };
 const TODAY = today();
 const COMPANY_TRIP_PAGE_SIZE = 10;
+const NO_FILTERS = { fromPlace: null, toPlace: null, date: null };
 const MAX_BOOKING_DATE = (() => {
   const maxDate = new Date(`${TODAY}T12:00:00`);
   maxDate.setDate(maxDate.getDate() + 180);
@@ -189,6 +190,8 @@ function ConnectedApp() {
   const [companyPage, setCompanyPage] = useState(1);
   const [companyFilters, setCompanyFilters] = useState({ fromPlace: null, toPlace: null, date: null });
   const companyRequest = useRef(0);
+  // al entrar (sin empresa elegida ni búsqueda) se listan los próximos viajes de todas las empresas por hora de salida
+  const [listAll, setListAll] = useState(() => !new URLSearchParams(window.location.search).has('empresa'));
   const [searchBusy, setSearchBusy] = useState(false);
   const [searchError, setSearchError] = useState('');
   const [selectedTrip, setSelectedTrip] = useState(null);
@@ -233,6 +236,10 @@ function ConnectedApp() {
     setTrips(rows);
     setTotalTrips(Number(rows[0]?.total_count ?? 0));
   }, []);
+
+  useEffect(() => {
+    if (listAll) void loadCompanyTrips(null, 1, NO_FILTERS);
+  }, [listAll, loadCompanyTrips]);
 
   useEffect(() => {
     const query = new URLSearchParams(window.location.search);
@@ -446,11 +453,11 @@ function ConnectedApp() {
 
   const sortedTrips = useMemo(() => {
     const copy = [...trips];
-    if (companyId) return copy;
+    if (companyId || listAll) return copy;
     if (sortBy === 'price') return copy.sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity));
     if (sortBy === 'time') return copy.sort((a, b) => a.scheduled_departure.localeCompare(b.scheduled_departure));
     return copy.sort((a, b) => a.scheduled_departure.localeCompare(b.scheduled_departure));
-  }, [trips, sortBy, companyId]);
+  }, [trips, sortBy, companyId, listAll]);
 
   const search = async (event) => {
     event.preventDefault();
@@ -486,6 +493,7 @@ function ConnectedApp() {
       setSearchError('Elegí localidades distintas para el origen y el destino.');
       return;
     }
+    setListAll(false);
     setSearchBusy(true);
     const { data, error } = await supabase.rpc('public_search_trips', {
       p_from_place: origin,
@@ -522,6 +530,7 @@ function ConnectedApp() {
     url.searchParams.delete('order_id');
     window.history.pushState(defaultViewState(), '', url);
     companyRequest.current += 1;
+    setListAll(false);
     setCompanyId(company.company_id);
     setSection('search');
     setStage('results');
@@ -551,12 +560,13 @@ function ConnectedApp() {
     setTrips([]);
     setTotalTrips(0);
     setCompanyPage(1);
-    setCompanyFilters({ fromPlace: null, toPlace: null, date: null });
+    setCompanyFilters(NO_FILTERS);
+    setListAll(true);
   };
   const changeCompanyPage = (page) => {
-    if (!companyId || searchBusy) return;
+    if ((!companyId && !listAll) || searchBusy) return;
     setCompanyPage(page);
-    void loadCompanyTrips(companyId, page, companyFilters);
+    void loadCompanyTrips(companyId || null, page, companyFilters);
   };
   const companyShareUrl = (company) => {
     const url = new URL(window.location.href);
@@ -703,7 +713,7 @@ function ConnectedApp() {
       <header className="topbar">
         <div className="topbar-inner">
           <button className="brand" onClick={() => { navigate('search'); resetSearch(); }} aria-label="Pasajeros.ar, ir a buscar viaje">
-            <img className="brand-mark" src={logoMaleta} alt="" width="21" height="34" /><span>pasajeros<span className="brand-dot">.ar</span></span>
+            <img className="brand-mark" src={logoMaleta} alt="" width="30" height="46" /><span>pasajeros<span className="brand-dot">.ar</span></span>
           </button>
           <nav className="desktop-nav" aria-label="Navegación principal">
             <button className={section === 'search' ? 'nav-link active' : 'nav-link'} onClick={() => navigate('search')}>Buscar viaje</button>
@@ -722,8 +732,8 @@ function ConnectedApp() {
             places={places} placesLoading={placesLoading} origin={origin} originInput={originInput}
             destination={destination} destinationInput={destinationInput} date={date}
             passengerCount={passengerCount} sortBy={sortBy} trips={sortedTrips} busy={searchBusy} error={searchError}
-            totalTrips={companyId ? totalTrips : sortedTrips.length} page={companyPage}
-            totalPages={companyId ? Math.ceil(totalTrips / COMPANY_TRIP_PAGE_SIZE) : 1}
+            totalTrips={companyId || listAll ? totalTrips : sortedTrips.length} page={companyPage}
+            totalPages={companyId || listAll ? Math.ceil(totalTrips / COMPANY_TRIP_PAGE_SIZE) : 1} listAll={listAll}
             company={companies.find((company) => company.company_id === companyId) ?? null}
             onOrigin={setOriginFromPlace} onOriginInput={(value) => typePlace(value, setOriginInput, setOrigin)}
             onDestination={setDestinationFromPlace}
@@ -811,10 +821,11 @@ function SearchResults(props) {
   const { places, placesLoading, origin, originInput, destination, destinationInput, date, passengerCount,
     sortBy, trips, busy, error, company, totalTrips, page, totalPages, onOrigin, onOriginInput,
     onDestination, onDestinationInput, onDate, onPassengerCount, onSort, onSearch, onChoose, onTrack,
-    onClearCompany, onPage } = props;
+    onClearCompany, onPage, listAll } = props;
+  const listMode = Boolean(company) || listAll;
   const originName = places.find((place) => place.place_id === origin)?.place_name;
   const destinationName = places.find((place) => place.place_id === destination)?.place_name;
-  const resultCount = company ? totalTrips : trips.length;
+  const resultCount = listMode ? totalTrips : trips.length;
   const firstResult = resultCount === 0 ? 0 : (page - 1) * COMPANY_TRIP_PAGE_SIZE + 1;
   const lastResult = Math.min(page * COMPANY_TRIP_PAGE_SIZE, resultCount);
   const swap = () => { onOrigin(destination); onDestination(origin); };
@@ -823,31 +834,33 @@ function SearchResults(props) {
       <span>Mostrando pasajes de <strong>{company.company_name}</strong></span>
       <button className="text-button" onClick={onClearCompany}>Ver todas las empresas</button>
     </div>}
+    <div className="home-top"><div className="home-top-inner">
     <section className="hero">
-      <img src={heroBus} alt="" aria-hidden="true" />
-      <div className="hero-copy"><span className="eyebrow"><span className="eyebrow-dot" /> TU PRÓXIMO VIAJE, MÁS CERCA</span><h1>El camino empieza<br className="desktop-break" /> con un pasaje.</h1><p>Compará horarios y recorridos de distintas empresas en un solo sitio.</p></div>
+      <div className="hero-copy"><h1>Tu pasaje,<span>en un minuto.</span></h1><p>Compará horarios de todas las empresas, elegí tu asiento y pagá. Sin filas, sin llamadas.</p></div>
+      <div className="hero-photo"><img src={heroFoto} alt="Una pasajera muestra su pasaje digital con código QR en el celular" /></div>
     </section>
     <section className="search-panel" aria-label="Buscar servicios">
       <form className="search-form" onSubmit={onSearch}>
-        <label className="field location-field"><span className="field-label">ORIGEN</span><span className="field-control"><Icon name="pin" size={18} /><PlaceInput label="Origen" value={originInput} onChange={onOriginInput} places={places} placeholder="¿Desde dónde salís?" required={!company} disabled={placesLoading} /></span></label>
+        <label className="field location-field"><span className="field-label">Origen</span><span className="field-control"><Icon name="pin" size={18} /><PlaceInput label="Origen" value={originInput} onChange={onOriginInput} places={places} placeholder="¿Desde dónde salís?" required={!company} disabled={placesLoading} /></span></label>
         <button className="swap-button" type="button" onClick={swap} aria-label="Intercambiar origen y destino"><Icon name="swap" size={18} /></button>
-        <label className="field location-field"><span className="field-label">DESTINO</span><span className="field-control"><Icon name="pin" size={18} /><PlaceInput label="Destino" value={destinationInput} onChange={onDestinationInput} places={places} placeholder="¿A dónde vas?" required={!company} disabled={placesLoading} /></span></label>
-        <label className="field date-field"><span className="field-label">FECHA DE VIAJE</span><span className="field-control"><Icon name="calendar" size={18} /><input aria-label="Fecha de viaje" type="date" min={TODAY} max={MAX_BOOKING_DATE} value={date} onChange={(event) => onDate(event.target.value)} required={!company} /></span></label>
-        <label className="field passenger-field"><span className="field-label">PASAJEROS</span><span className="field-control"><Icon name="user" size={18} /><select aria-label="Cantidad de pasajeros" value={passengerCount} onChange={(event) => onPassengerCount(event.target.value)}>{[1, 2, 3, 4].map((count) => <option key={count} value={count}>{count} {count === 1 ? 'pasajero' : 'pasajeros'}</option>)}</select></span></label>
-        <button className="button button-primary search-button" type="submit" disabled={busy || placesLoading}><Icon name="search" size={18} />{busy ? 'Buscando...' : 'Buscar viajes'}</button>
+        <label className="field location-field"><span className="field-label">Destino</span><span className="field-control"><Icon name="pin" size={18} /><PlaceInput label="Destino" value={destinationInput} onChange={onDestinationInput} places={places} placeholder="¿A dónde vas?" required={!company} disabled={placesLoading} /></span></label>
+        <label className="field date-field"><span className="field-label">Fecha</span><span className="field-control"><Icon name="calendar" size={18} /><input aria-label="Fecha de viaje" type="date" min={TODAY} max={MAX_BOOKING_DATE} value={date} onChange={(event) => onDate(event.target.value)} required={!company} /></span></label>
+        <label className="field passenger-field"><span className="field-label">Pasajeros</span><span className="field-control"><Icon name="user" size={18} /><select aria-label="Cantidad de pasajeros" value={passengerCount} onChange={(event) => onPassengerCount(event.target.value)}>{[1, 2, 3, 4].map((count) => <option key={count} value={count}>{count} {count === 1 ? 'pasajero' : 'pasajeros'}</option>)}</select></span></label>
+        <button className="button button-primary search-button" type="submit" disabled={busy || placesLoading}>{busy ? 'Buscando...' : 'Buscar'}</button>
       </form>
     </section>
+    </div></div>
     {error && <Notice kind="error">{error}</Notice>}
     <div className="content-grid">
       <section className="results-section">
-        <div className="section-heading"><div><span className="eyebrow muted-eyebrow">OPCIONES PARA VOS</span><h2>Servicios disponibles</h2><p className="route-summary"><Icon name="pin" size={16} /> {originName ?? (company ? 'Todos los orígenes' : 'Origen')} <Icon name="arrow" size={15} /> {destinationName ?? (company ? 'Todos los destinos' : 'Destino')} <span className="summary-separator">·</span> {date ? formatDate(date) : company ? 'Próximos 180 días' : formatDate(date)} <span className="summary-separator">·</span> {passengerCount} {passengerCount === '1' ? 'pasajero' : 'pasajeros'}</p></div>
-          {!company && <label className="sort-control"><span>Ordenar por</span><select value={sortBy} onChange={(event) => onSort(event.target.value)} aria-label="Ordenar servicios"><option value="recommended">Horario</option><option value="price">Menor precio</option></select></label>}
+        <div className="section-heading"><div><h2>{listAll ? 'Próximas salidas' : 'Servicios disponibles'}</h2>{!listAll && <p className="route-summary"><Icon name="pin" size={16} /> {originName ?? (company ? 'Todos los orígenes' : 'Origen')} <Icon name="arrow" size={15} /> {destinationName ?? (company ? 'Todos los destinos' : 'Destino')} <span className="summary-separator">·</span> {date ? formatDate(date) : company ? 'Próximos 180 días' : formatDate(date)} <span className="summary-separator">·</span> {passengerCount} {passengerCount === '1' ? 'pasajero' : 'pasajeros'}</p>}</div>
+          {!listMode && <label className="sort-control"><span>Ordenar por</span><select value={sortBy} onChange={(event) => onSort(event.target.value)} aria-label="Ordenar servicios"><option value="recommended">Horario</option><option value="price">Menor precio</option></select></label>}
         </div>
-        <div className="results-count">{resultCount} {company ? 'viajes' : 'servicios'} encontrados <span>{company && resultCount > 0 ? `Mostrando ${firstResult}–${lastResult} de ${resultCount}` : 'Precios por pasajero'}</span></div>
+        <div className="results-count">{resultCount} {listMode ? 'viajes' : 'servicios'} encontrados <span>{listMode && resultCount > 0 ? `Mostrando ${firstResult}–${lastResult} de ${resultCount}` : 'Precios por pasajero'}</span></div>
         {busy && <p className="loading-state">Buscando salidas disponibles...</p>}
-        {!busy && trips.length === 0 && <div className="empty-search"><Icon name="search" size={24} /><h3>{company ? 'No encontramos salidas' : 'Encontrá tu próximo viaje'}</h3><p>{company ? 'Probá cambiando los filtros o revisá las próximas fechas disponibles.' : 'Elegí origen, destino y fecha para consultar los servicios disponibles.'}</p></div>}
+        {!busy && trips.length === 0 && <div className="empty-search"><Icon name="search" size={24} /><h3>{listMode ? 'No encontramos salidas' : 'Encontrá tu próximo viaje'}</h3><p>{listMode ? 'Probá cambiando los filtros o revisá las próximas fechas disponibles.' : 'Elegí origen, destino y fecha para consultar los servicios disponibles.'}</p></div>}
         <div className="trip-list">{trips.map((trip) => <TripCard key={trip.trip_id} trip={trip} onChoose={onChoose} onTrack={onTrack} />)}</div>
-        {company && <Pagination page={page} totalPages={totalPages} onPage={onPage} disabled={busy} />}
+        {listMode && <Pagination page={page} totalPages={totalPages} onPage={onPage} disabled={busy} />}
         <div className="trust-row"><span><Icon name="shield" size={16} /> Consulta directa al sistema de viajes</span><span><Icon name="ticket" size={16} /> Pasajes vinculados a tu cuenta</span><span><Icon name="info" size={16} /> Checkout seguro en modo de prueba</span></div>
       </section>
       <aside className="aside-card"><div className="aside-icon"><Icon name="ticket" size={21} /></div><h3>Tu viaje, en un solo lugar</h3><p>Consultá tus pasajes desde tu cuenta y seguí la unidad durante el viaje.</p><div className="aside-divider" /><div className="aside-note"><Icon name="shield" size={16} /><span>Las compras se prueban con Mercado Pago en modo test y dependen de la conexión de cada empresa.</span></div></aside>
@@ -923,16 +936,20 @@ function CompaniesPage({ companies, loading, error, search, onSearch, onSelect, 
 }
 
 function TripCard({ trip, onChoose, onTrack }) {
+  const fewSeats = !trip.in_transit && trip.available_seats <= 5;
   return <article className="trip-card">
-    <div className="company-avatar blue"><Icon name="bus" size={19} /></div>
+    <div className="trip-when"><strong>{formatTime(trip.scheduled_departure)}</strong><span>{formatDate(departureDay(trip))}</span></div>
     <div className="trip-main">
-      <div className="trip-company-row"><div><p className="trip-company">{trip.company_name}<span className="trip-dot">·</span><span className="trip-type">{trip.route_name}</span></p><p className="trip-service">Servicio {trip.service_code}</p></div>{!trip.in_transit && <span className="availability"><span />{trip.available_seats} lugares aprox.</span>}</div>
-      <div className="trip-times"><div className="time-stop"><strong>{formatTime(trip.scheduled_departure)}</strong><span>{trip.from_stop_name}</span></div><div className="trip-duration"><span>{formatDate(departureDay(trip))}</span><div><i /><span>Salida</span><i /></div></div><div className="time-stop align-right"><strong>{trip.to_stop_name}</strong><span>Destino</span></div></div>
-      <div className="amenities"><span><Icon name="pin" size={14} />{trip.route_name}</span><span><Icon name="calendar" size={14} />{formatDate(departureDay(trip))}</span></div>
+      <p className="trip-route"><span>{trip.from_stop_name}</span><Icon name="arrow" size={16} /><span>{trip.to_stop_name}</span></p>
+      <p className="trip-company"><i aria-hidden="true" />{trip.company_name}<span className="trip-dot">·</span><span className="trip-type">{trip.route_name} · Servicio {trip.service_code}</span></p>
     </div>
-    <div className="trip-price"><span className="price-label">Desde</span><strong>{formatPrice(trip.price)}</strong><div className="trip-actions">{trip.in_transit
-          ? <span className="trip-in-transit">En viaje</span>
-          : <button className="button button-primary choose-button" onClick={() => onChoose(trip)}>Ver asientos <Icon name="arrow" size={16} /></button>}<button className="button button-secondary track-button" onClick={() => onTrack(trip.trip_id)} aria-label={`Seguir en vivo el servicio ${trip.service_code}`} title="Seguir la unidad en vivo"><Icon name="track" size={18} /></button></div></div>
+    <div className="trip-price">
+      <strong>{formatPrice(trip.price)}</strong>
+      {trip.in_transit ? <span className="trip-in-transit">En viaje</span> : <span className={fewSeats ? 'availability few-seats' : 'availability'}>{trip.available_seats === 1 ? 'Queda 1 lugar' : `Quedan ${trip.available_seats} lugares`}</span>}
+    </div>
+    <div className="trip-actions">{trip.in_transit
+      ? null
+      : <button className="button button-primary choose-button" onClick={() => onChoose(trip)}>Ver asientos</button>}<button className="button button-secondary track-button" onClick={() => onTrack(trip.trip_id)} aria-label={`Seguir en vivo el servicio ${trip.service_code}`} title="Seguir la unidad en vivo"><Icon name="track" size={18} /></button></div>
   </article>;
 }
 
