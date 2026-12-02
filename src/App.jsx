@@ -835,10 +835,6 @@ function SearchResults(props) {
   const lastResult = Math.min(page * COMPANY_TRIP_PAGE_SIZE, resultCount);
   const swap = () => { onOrigin(destination); onDestination(origin); };
   return <>
-    {company && <div className="company-filter-banner" role="status">
-      <span>Mostrando pasajes de <strong>{company.company_name}</strong></span>
-      <button className="text-button" onClick={onClearCompany}>Ver todas las empresas</button>
-    </div>}
     <div className="home-top"><div className="home-top-inner">
     <section className="hero">
       <div className="hero-copy"><h1>Tu pasaje,<span>en un minuto.</span></h1><p>Compará horarios de todas las empresas, elegí tu asiento y pagá. Sin filas, sin llamadas.</p></div>
@@ -855,6 +851,10 @@ function SearchResults(props) {
       </form>
     </section>
     </div></div>
+    {company && <div className="company-filter-banner" role="status">
+      <span>Mostrando pasajes de <strong>{company.company_name}</strong></span>
+      <button className="text-button" onClick={onClearCompany}>Ver todas las empresas</button>
+    </div>}
     {error && <Notice kind="error">{error}</Notice>}
     <div className="content-grid">
       <section className="results-section">
