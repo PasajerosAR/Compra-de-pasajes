@@ -7,6 +7,7 @@ import logoMaleta from './assets/logo-maleta.png';
 import heroFoto from './assets/hero-foto.webp';
 import { findPlaceByInput, normalizeText, placeLabel } from './places';
 import { seatColumnTemplate } from './seatGrid';
+import Select from './Select';
 import { printTicketA4 } from './ticketPrint';
 
 const today = () => {
@@ -846,7 +847,7 @@ function SearchResults(props) {
         <button className="swap-button" type="button" onClick={swap} aria-label="Intercambiar origen y destino"><Icon name="swap" size={18} /></button>
         <label className="field location-field"><span className="field-label">Destino</span><span className="field-control"><Icon name="pin" size={18} /><PlaceInput label="Destino" value={destinationInput} onChange={onDestinationInput} places={places} placeholder="¿A dónde vas?" required={!company} disabled={placesLoading} /></span></label>
         <label className="field date-field"><span className="field-label">Fecha</span><span className="field-control"><Icon name="calendar" size={18} /><input aria-label="Fecha de viaje" type="date" min={TODAY} max={MAX_BOOKING_DATE} value={date} onChange={(event) => onDate(event.target.value)} required={!company} /></span></label>
-        <label className="field passenger-field"><span className="field-label">Pasajeros</span><span className="field-control"><Icon name="user" size={18} /><select aria-label="Cantidad de pasajeros" value={passengerCount} onChange={(event) => onPassengerCount(event.target.value)}>{[1, 2, 3, 4].map((count) => <option key={count} value={count}>{count} {count === 1 ? 'pasajero' : 'pasajeros'}</option>)}</select></span></label>
+        <div className="field passenger-field"><span className="field-label">Pasajeros</span><span className="field-control"><Icon name="user" size={18} /><Select ariaLabel="Cantidad de pasajeros" value={passengerCount} onChange={onPassengerCount} options={[1, 2, 3, 4].map((count) => ({ value: String(count), label: `${count} ${count === 1 ? 'pasajero' : 'pasajeros'}` }))} /></span></div>
         <button className="button button-primary search-button" type="submit" disabled={busy || placesLoading}>{busy ? 'Buscando...' : 'Buscar'}</button>
       </form>
     </section>
@@ -859,7 +860,7 @@ function SearchResults(props) {
     <div className="content-grid">
       <section className="results-section">
         <div className="section-heading"><div><h2>{listAll ? 'Próximas salidas' : 'Servicios disponibles'}</h2>{!listAll && <p className="route-summary"><Icon name="pin" size={16} /> {originName ?? (company ? 'Todos los orígenes' : 'Origen')} <Icon name="arrow" size={15} /> {destinationName ?? (company ? 'Todos los destinos' : 'Destino')} <span className="summary-separator">·</span> {date ? formatDate(date) : company ? 'Próximos 180 días' : formatDate(date)} <span className="summary-separator">·</span> {passengerCount} {passengerCount === '1' ? 'pasajero' : 'pasajeros'}</p>}</div>
-          {!listMode && <label className="sort-control"><span>Ordenar por</span><select value={sortBy} onChange={(event) => onSort(event.target.value)} aria-label="Ordenar servicios"><option value="recommended">Horario</option><option value="price">Menor precio</option></select></label>}
+          {!listMode && <div className="sort-control"><span>Ordenar por</span><Select ariaLabel="Ordenar servicios" value={sortBy} onChange={onSort} options={[{ value: 'recommended', label: 'Horario' }, { value: 'price', label: 'Menor precio' }]} /></div>}
         </div>
         <div className="results-count">{resultCount} {listMode ? 'viajes' : 'servicios'} encontrados <span>{listMode && resultCount > 0 ? `Mostrando ${firstResult}–${lastResult} de ${resultCount}` : 'Precios por pasajero'}</span></div>
         {busy && <p className="loading-state">Buscando salidas disponibles...</p>}
@@ -1047,14 +1048,13 @@ function CheckoutPage({ trip, stops, stopsBusy, seats, seatsBusy, boardingStop, 
         <div className="form-card-heading"><span className="step-number">1</span><div><h2>{trip.company_name} · Servicio {trip.service_code}</h2><p>{formatDate(departureDay(trip))} · Sale {formatTime(trip.scheduled_departure)}</p></div></div>
         {stopsBusy ? <p className="loading-state">Cargando paradas...</p> : <>
           <div className="stop-fields">
-            <label className="input-field"><span>Parada de ascenso</span><select value={boardingStop} onChange={(event) => {
-              const next = event.target.value;
+            <div className="input-field"><span>Parada de ascenso</span><Select ariaLabel="Parada de ascenso" placeholder="Elegí una parada" required value={boardingStop} disabled={originStops.length === 0} onChange={(next) => {
               onBoarding(next);
               const nextFrom = stops.find((stop) => stop.stop_id === next)?.stop_position ?? -1;
               const validDestinations = destinationStops.filter((stop) => stop.stop_position > nextFrom);
               if (!validDestinations.some((stop) => stop.stop_id === alightingStop)) onAlighting(validDestinations[0]?.stop_id ?? '');
-            }} required disabled={originStops.length === 0}><option value="">Elegí una parada</option>{originStops.map((stop) => <option key={stop.stop_id} value={stop.stop_id}>{stop.stop_position}. {stop.stop_name}</option>)}</select></label>
-            <label className="input-field"><span>Parada de descenso</span><select value={selectedDestinationIsValid ? alightingStop : ''} onChange={(event) => onAlighting(event.target.value)} required disabled={availableDestinations.length === 0}><option value="">Elegí una parada</option>{availableDestinations.map((stop) => <option key={stop.stop_id} value={stop.stop_id}>{stop.stop_position}. {stop.stop_name}</option>)}</select></label>
+            }} options={originStops.map((stop) => ({ value: stop.stop_id, label: `${stop.stop_position}. ${stop.stop_name}` }))} /></div>
+            <div className="input-field"><span>Parada de descenso</span><Select ariaLabel="Parada de descenso" placeholder="Elegí una parada" required value={selectedDestinationIsValid ? alightingStop : ''} disabled={availableDestinations.length === 0} onChange={onAlighting} options={availableDestinations.map((stop) => ({ value: stop.stop_id, label: `${stop.stop_position}. ${stop.stop_name}` }))} /></div>
           </div>
           {seatsBusy ? <p className="loading-state">Consultando asientos para este tramo...</p> : <SeatPicker seats={seats} selectedSeats={selectedSeats} passengerCount={passengerCount} onToggle={onToggleSeat} />}
         </>}
@@ -1088,7 +1088,7 @@ function CheckoutPage({ trip, stops, stopsBusy, seats, seatsBusy, boardingStop, 
         {additionalPassengers.length > 0 && !extrasComplete && <p className="muted passenger-form-hint">Completá nombre, DNI y correo de cada pasajero adicional antes de pagar.</p>}
         {usablePasses.length > 0 && chosenPass && <div className="passenger-form-block pass-pay">
           <h3>Pagar con tu abono</h3>
-          {usablePasses.length > 1 && <label className="input-field"><span>Abono</span><select value={chosenPass.pass_id} onChange={(event) => setPassId(event.target.value)}>{usablePasses.map((pass) => <option key={pass.pass_id} value={pass.pass_id}>{pass.place_a_name} ↔ {pass.place_b_name}{pass.seat_class ? ` · ${pass.seat_class}` : ''} · quedan {pass.trips_left}</option>)}</select></label>}
+          {usablePasses.length > 1 && <div className="input-field"><span>Abono</span><Select ariaLabel="Abono" value={chosenPass.pass_id} onChange={setPassId} options={usablePasses.map((pass) => ({ value: pass.pass_id, label: `${pass.place_a_name} ↔ ${pass.place_b_name}${pass.seat_class ? ` · ${pass.seat_class}` : ''} · quedan ${pass.trips_left}` }))} /></div>}
           <p className="muted">Te quedan <strong>{chosenPass.trips_left}</strong> de {chosenPass.trips_total} viajes · vence el {formatDate(chosenPass.expires_at)}. Se descuenta 1 viaje por pasaje; si cancelás con 24 horas o más de anticipación, vuelve a tu saldo.</p>
           {passengerCount > 1 && <p className="muted">El abono es personal: para usarlo buscá con 1 pasajero.</p>}
           <button className="button button-secondary form-submit" type="button"
