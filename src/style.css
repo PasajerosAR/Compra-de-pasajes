@@ -608,3 +608,139 @@ select option::checkmark { color: var(--brand); }
   .trip-actions { grid-column: 1 / -1; }
   .choose-button { flex: 1; }
 }
+
+/* ===== Secciones interiores: mismo estilo que el inicio ===== */
+.flow-page { max-width: 1060px; padding: 44px 0 40px; }
+.companies-page { padding: 44px 0 50px; }
+.companies-heading .eyebrow, .section-heading .muted-eyebrow, .flow-heading .eyebrow { display: none; }
+.muted-eyebrow { color: var(--muted); font-size: 13px; font-weight: 700; letter-spacing: 0; text-transform: none; }
+.companies-heading h1, .section-heading h1, .flow-heading h1 { margin: 0 0 12px; color: var(--ink); font-family: var(--display); font-size: clamp(40px, 6vw, 72px); font-weight: 800; line-height: .95; letter-spacing: -.045em; }
+.companies-heading p, .flow-heading p { max-width: 520px; color: var(--muted); font-size: 17px; line-height: 1.5; }
+.passes-page > .muted, .tickets-page .muted { max-width: 640px; color: var(--muted); font-size: 16px; line-height: 1.55; }
+.back-button { color: var(--ink); font-size: 14px; font-weight: 800; }
+.back-button:hover { color: var(--wine); }
+.loading-state { color: var(--muted); font-size: 15px; }
+.empty-state { margin: 28px 0; padding: 36px 24px; text-align: center; border: 2px dashed var(--ink); border-radius: 22px; }
+.empty-state > span { color: var(--orange); font-size: 28px; }
+.empty-state h2 { margin: 8px 0; font-family: var(--display); font-size: 26px; letter-spacing: -.03em; }
+.empty-state p { margin: 4px auto; max-width: 440px; color: var(--muted); font-size: 15px; }
+
+.button { border-radius: 12px; font-weight: 800; }
+.button-secondary { color: var(--ink); border: 2px solid var(--ink); background: transparent; }
+.button-secondary:hover { background: var(--lime); }
+.company-search { max-width: 560px; height: 56px; padding: 0 16px; border: 2px solid var(--ink); border-radius: 16px; background: #fff; }
+.company-search svg { color: var(--ink); }
+.company-search input { color: var(--ink); font-family: var(--display); font-size: 17px; font-weight: 600; }
+.company-search input::placeholder { color: #a8a8a1; font-weight: 500; }
+
+.company-directory-grid { gap: 14px; }
+.company-directory-card { border: 2px solid var(--ink); border-radius: 22px; background: #fff; box-shadow: none; transition: background .15s; }
+.company-directory-card:hover { background: var(--lime-light); }
+.company-card-link { padding: 14px; }
+.company-card-link > strong { color: var(--ink); font-family: var(--display); font-size: 20px; letter-spacing: -.02em; }
+.company-card-link:hover strong { color: var(--ink); }
+.company-card-link > span:last-child { color: var(--orange-dark); font-size: 14px; font-weight: 800; }
+.company-card-logo { height: 120px; border-radius: 16px; color: var(--ink); background: var(--lime); }
+.company-card-logo > span { font-family: var(--display); font-size: 46px; letter-spacing: -.04em; }
+.company-share-button { width: auto; min-height: 0; margin: 0 14px 14px; padding: 0; color: var(--muted); border: 0; background: none; font-size: 13px; text-decoration: underline; }
+.company-share-button:hover { color: var(--wine); background: none; }
+
+.pass-list { gap: 0; margin-bottom: 30px; }
+.pass-list h2, .pass-company h2 { margin: 0 0 6px; font-family: var(--display); font-size: 30px; letter-spacing: -.035em; }
+.pass-card { gap: 6px 16px; padding: 20px 0; border: 0; border-top: 2px solid var(--ink); border-radius: 0; background: transparent; }
+.pass-card h3 { margin: 4px 0 0; font-family: var(--display); font-size: 22px; letter-spacing: -.025em; }
+.pass-card small, .pass-count span { color: var(--muted); font-size: 13px; }
+.pass-count strong { font-family: var(--display); font-size: 56px; letter-spacing: -.05em; }
+.pass-past summary { color: var(--ink); font-size: 15px; }
+.pass-route, .pass-route-card { border: 2px solid var(--ink); border-radius: 20px; background: #fff; }
+.pass-route h3 { font-family: var(--display); font-size: 18px; }
+.pass-route-card { padding: 18px 20px; }
+.pass-route-card:hover { border-color: var(--ink); background: var(--lime-light); }
+.pass-route-card strong { color: var(--ink); font-family: var(--display); font-size: 22px; letter-spacing: -.025em; }
+.pass-route-card span { color: var(--muted); font-size: 14px; }
+.pass-route-card .pass-route-go { color: var(--orange-dark); }
+.pass-option { gap: 4px; padding: 16px; border: 2px solid var(--ink); border-radius: 16px; background: var(--lime-light); }
+.pass-option strong { font-family: var(--display); font-size: 18px; }
+.pass-option span { font-family: var(--display); font-size: 30px; font-weight: 800; letter-spacing: -.03em; }
+.pass-option small { color: var(--muted); font-size: 13px; }
+
+.ticket-tabs { gap: 8px; margin: 20px 0; }
+.ticket-tabs button { min-height: 44px; color: var(--ink); border: 2px solid var(--ink); border-radius: 99px; background: transparent; font-size: 14px; font-weight: 800; }
+.ticket-tabs button.active { color: var(--lime); border-color: var(--ink); background: var(--ink); }
+
+.form-card, .summary-card, .ticket-card, .tracking-card { border: 2px solid var(--ink); border-radius: 24px; box-shadow: none; }
+.form-card-heading h2 { font-family: var(--display); font-size: 22px; letter-spacing: -.03em; }
+.form-card-heading p { color: var(--muted); font-size: 13px; }
+.input-field { color: var(--ink); font-size: 13px; }
+.input-field input, .input-field select { height: 50px; padding: 0 14px; border: 2px solid #d4d0c6; border-radius: 12px; color: var(--ink); font-size: 16px; font-weight: 600; }
+.input-field input:focus, .input-field select:focus { border-color: var(--ink); box-shadow: 0 0 0 4px rgba(190, 215, 84, .5); }
+.consent, .passenger-form-hint { color: var(--muted); font-size: 13px; }
+.passenger-form-block { border: 2px solid #e6e3dc; border-radius: 16px; background: var(--paper); }
+.passenger-form-block h3 { color: var(--ink); font-size: 14px; }
+.passenger-form-block p { font-size: 13px; }
+.demo-callout { border: 0; border-radius: 14px; background: var(--paper); }
+.demo-callout p { font-size: 13px; }
+.stop-fields { border-radius: 14px; background: var(--paper); }
+
+.summary-card { padding: 24px; }
+.summary-card h2 { font-family: var(--display); font-size: 24px; letter-spacing: -.03em; }
+.summary-card h2 svg { color: var(--orange); }
+.summary-date, .summary-company small, .summary-times small, .summary-stops small, .summary-duration, .summary-caption, .summary-selected-seats { color: var(--muted); font-size: 13px; }
+.summary-company strong, .summary-stops strong { color: var(--ink); font-size: 14px; }
+.summary-stops { border-radius: 14px; background: var(--paper); }
+.summary-divider { background: var(--ink); height: 2px; }
+.summary-total { color: var(--ink); font-size: 14px; font-weight: 700; }
+.summary-total strong { color: var(--ink); font-family: var(--display); font-size: 32px; letter-spacing: -.04em; }
+
+.seat-picker { border: 2px solid #d9d5cb; border-radius: 18px; background: #fff; }
+.seat-picker-heading h2 { color: var(--ink); font-family: var(--display); font-size: 20px; }
+.seat-picker-heading p { color: var(--muted); font-size: 13px; }
+.seat-picker-heading > span { color: var(--ink); background: var(--lime); }
+.seat-floor-tabs button { color: var(--ink); border: 2px solid var(--ink); border-radius: 99px; font-weight: 800; }
+.seat-floor-tabs button.active { color: var(--lime); border-color: var(--ink); background: var(--ink); }
+.seat-plan { border: 0; border-radius: 16px; background: var(--paper); }
+.seat-option { border-radius: 10px; }
+.seat-option.selected { color: var(--ink); border-color: var(--ink); background: var(--lime); box-shadow: none; }
+.seat-option.selected .seat-option-price { color: var(--ink); }
+.seat-legend { color: var(--muted); font-size: 12px; }
+.seat-legend .chosen-seat { border-color: var(--ink); background: var(--lime); }
+.seat-selected-count { color: var(--ink); font-size: 13px; }
+
+.ticket-card { max-width: 760px; padding: 26px; }
+.ticket-top h2 { font-family: var(--display); font-size: 28px; letter-spacing: -.035em; }
+.ticket-status { color: var(--ink); border-radius: 99px; background: var(--lime); font-weight: 800; }
+.ticket-status > span { background: var(--ink); }
+.ticket-status.cancelled-status { color: #fff; background: var(--wine); }
+.ticket-status.cancelled-status > span { background: #fff; }
+.ticket-route > div > span, .ticket-stop-details small { color: var(--muted); font-size: 11px; }
+.ticket-route strong { color: var(--ink); font-family: var(--display); font-size: 44px; line-height: 1; letter-spacing: -.05em; }
+.ticket-route .ticket-destination strong { font-size: 20px; letter-spacing: -.02em; }
+.ticket-route small { color: var(--muted); font-size: 13px; }
+.ticket-route-line { color: var(--orange); }
+.ticket-route-line i { height: 2px; background: var(--ink); }
+.ticket-stop-details { border-radius: 14px; background: var(--paper); }
+.ticket-stop-details strong { color: var(--ink); font-size: 14px; }
+.ticket-details { padding-top: 20px; border-top: 2px dashed #bdb8ac; }
+.qr-placeholder { width: 150px; height: auto; padding: 10px 8px; border: 2px solid var(--ink); border-radius: 16px; background: #fff; }
+.ticket-route { background: var(--paper); border-color: transparent; }
+.qr-placeholder img { width: 116px; height: 116px; }
+.qr-placeholder small { max-width: 130px; color: var(--muted); font-size: 10px; text-align: center; }
+.passenger-details span { color: var(--muted); font-size: 12px; }
+.passenger-details strong { color: var(--ink); font-size: 15px; }
+.ticket-security { border-radius: 14px; }
+.ticket-actions .button { min-height: 46px; font-size: 14px; }
+.tracking-heading h2 { font-family: var(--display); font-size: 22px; letter-spacing: -.03em; }
+
+@media (max-width: 820px) {
+  .flow-page, .companies-page { padding-top: 30px; }
+  .companies-heading h1, .section-heading h1, .flow-heading h1 { font-size: 46px; }
+  .companies-heading p, .flow-heading p { font-size: 16px; }
+  .company-card-logo { height: 96px; }
+  .company-card-logo > span { font-size: 36px; }
+  .pass-count strong { font-size: 44px; }
+  .ticket-card { padding: 20px; }
+  .ticket-route strong { font-size: 36px; }
+  .ticket-top h2 { font-size: 24px; }
+  .qr-placeholder { width: 128px; }
+  .qr-placeholder img { width: 104px; height: 104px; }
+}
