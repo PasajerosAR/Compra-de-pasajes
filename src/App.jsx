@@ -1472,7 +1472,7 @@ function AccountPage({ session, onTickets, onLogout }) {
     </div>
     <div className="form-card account-profile account-danger">
       <h2>Eliminar mi cuenta</h2>
-      <p className="muted">Se borran tus datos personales (nombre, DNI, fecha de nacimiento, correo y teléfono) y no vas a poder volver a entrar. Las ventas ya realizadas quedan como registros anónimos de la empresa, a nombre de «Usuario eliminado». No se puede deshacer, y tiene que estar sin pasajes vigentes, sin abonos con viajes y sin pagos en curso.</p>
+      <p className="muted">Se borran todos tus datos. No se puede deshacer, y tiene que estar sin pasajes vigentes, sin abonos con viajes y sin pagos en curso.</p>
       {panel !== 'delete'
         ? <button type="button" className="button button-secondary" onClick={() => open('delete')}>Quiero eliminar mi cuenta</button>
         : <form onSubmit={deleteAccount} className="account-panel">
