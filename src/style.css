@@ -832,3 +832,25 @@ select option::checkmark { color: var(--brand); }
   .page-top.has-filters { padding-bottom: 0; }
   .page-filters .ticket-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ===== Perfil del pasajero ===== */
+.profile-page { display: grid; gap: 18px; padding-top: 0; padding-bottom: 40px; }
+.profile-page .page-top { margin-bottom: 10px; }
+.account-profile { display: grid; gap: 14px; max-width: 760px; width: 100%; }
+.account-profile h2 { margin: 0; font-family: var(--display); font-size: 22px; }
+.profile-data { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; margin: 0; }
+.profile-data div { display: grid; gap: 4px; min-width: 0; }
+.profile-data .full-width { grid-column: 1 / -1; }
+.profile-data dt { color: var(--muted); font-size: 12px; font-weight: 700; }
+.profile-data dd { margin: 0; overflow-wrap: anywhere; color: var(--ink); font-size: 17px; font-weight: 700; }
+.account-profile .account-actions { margin: 4px 0 0; }
+.account-panels { display: flex; flex-wrap: wrap; gap: 10px; }
+.account-panel-toggle { min-height: 44px; padding: 0 18px; color: var(--ink); border: 2px solid var(--ink); border-radius: 12px; background: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.account-panel-toggle:hover, .account-panel-toggle.selected { background: var(--lime); }
+.account-panel { display: grid; gap: 14px; padding-top: 6px; }
+.account-danger { border-color: var(--wine); }
+.account-danger h2 { color: var(--wine); }
+@media (max-width: 560px) {
+  .profile-data { grid-template-columns: 1fr; }
+  .account-panels .account-panel-toggle { flex: 1 1 100%; }
+}

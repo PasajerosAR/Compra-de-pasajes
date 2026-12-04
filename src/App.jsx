@@ -622,11 +622,13 @@ function ConnectedApp() {
     }
     setPaymentBusy(true);
     setCheckoutError('');
-    const { error } = await supabase.rpc('pass_redeem_web', {
+    const { data: redeemed, error } = await supabase.rpc('pass_redeem_web', {
       p_pass: passId, p_trip: selectedTrip.trip_id, p_from: boardingStop, p_to: alightingStop, p_seat_label: selectedSeats[0].seat_label
     });
     setPaymentBusy(false);
     if (error) { setCheckoutError(errorText(error)); return; }
+    // el pasaje también llega por correo; si falla, igual queda en Mis pasajes
+    if (redeemed?.sale_id) void supabase.functions.invoke('email-tickets', { body: { sale_id: redeemed.sale_id } });
     resetSearch();
     setAuthMessage('Listo: reservaste el pasaje con tu abono. Lo ves en Mis pasajes.');
     setSection('tickets');
@@ -656,7 +658,7 @@ function ConnectedApp() {
     setSection('tracking');
   };
 
-  const startPayment = async (phone, additionalPassengers, primaryPassenger) => {
+  const startPayment = async (phone, additionalPassengers, primaryPassenger, passId = '') => {
     if (!session) {
       setAuthMessage('Ingresá a tu cuenta para continuar con la compra.');
       setAccountMode('login');
@@ -688,6 +690,7 @@ function ConnectedApp() {
         passenger_phone: phone,
         tickets: selectedSeats.map((seat, index) => ({
           layout_cell_id: seat.cell_id,
+          ...(index === 0 && passId ? { use_pass: passId } : {}),
           ...(index > 0 ? {
             passenger_name: additionalPassengers[index - 1]?.passenger_name,
             passenger_dni: additionalPassengers[index - 1]?.passenger_dni,
@@ -969,6 +972,7 @@ function CheckoutPage({ trip, stops, stopsBusy, seats, seatsBusy, boardingStop, 
   const [profileLoadError, setProfileLoadError] = useState('');
   const [myPasses, setMyPasses] = useState([]);
   const [passId, setPassId] = useState('');
+  const [payWithPass, setPayWithPass] = useState(false);
   const [tripDayType, setTripDayType] = useState('');
   useEffect(() => {
     let active = true;
@@ -1038,6 +1042,9 @@ function CheckoutPage({ trip, stops, stopsBusy, seats, seatsBusy, boardingStop, 
     && ((pass.place_a === trip.origin_place_id && pass.place_b === trip.destination_place_id)
       || (pass.place_b === trip.origin_place_id && pass.place_a === trip.destination_place_id)));
   const chosenPass = usablePasses.find((pass) => pass.pass_id === passId) ?? usablePasses[0];
+  // con varios pasajes, el titular puede viajar con el abono y se pagan los demás con Mercado Pago
+  const groupPass = payWithPass && passengerCount > 1 && chosenPass ? chosenPass : null;
+  const totalToPay = total == null ? null : total - (groupPass ? Number(selectedSeats[0]?.price ?? 0) : 0);
   const updateAdditionalPassenger = (index, field, value) => {
     setAdditionalPassengers((current) => current.map((passenger, passengerIndex) =>
       passengerIndex === index ? { ...passenger, [field]: value } : passenger));
@@ -1095,10 +1102,11 @@ function CheckoutPage({ trip, stops, stopsBusy, seats, seatsBusy, boardingStop, 
           <h3>Pagar con tu abono</h3>
           {usablePasses.length > 1 && <div className="input-field"><span>Abono</span><Select ariaLabel="Abono" value={chosenPass.pass_id} onChange={setPassId} options={usablePasses.map((pass) => ({ value: pass.pass_id, label: `${pass.place_a_name} ↔ ${pass.place_b_name}${pass.seat_class ? ` · ${pass.seat_class}` : ''} · quedan ${pass.trips_left}` }))} /></div>}
           <p className="muted">Te quedan <strong>{chosenPass.trips_left}</strong> de {chosenPass.trips_total} viajes · vence el {formatDate(chosenPass.expires_at)}. Se descuenta 1 viaje por pasaje; si cancelás con 24 horas o más de anticipación, vuelve a tu saldo.</p>
-          {passengerCount > 1 && <p className="muted">El abono es personal: para usarlo buscá con 1 pasajero.</p>}
-          <button className="button button-secondary form-submit" type="button"
-            disabled={paymentBusy || passengerCount !== 1 || selectedSeats.length !== 1 || !selectedDestinationIsValid || seatsBusy || stopsBusy}
-            onClick={() => onUsePass(chosenPass.pass_id)}>{paymentBusy ? 'Reservando...' : 'Usar 1 viaje del abono'} <Icon name="ticket" size={17} /></button>
+          {passengerCount > 1
+            ? <label className="consent"><input type="checkbox" checked={payWithPass} onChange={(event) => setPayWithPass(event.target.checked)} /><span>Usar 1 viaje de mi abono para el pasajero 1 (titular). Los demás pasajes se pagan con Mercado Pago, y el viaje del abono se descuenta recién cuando se aprueba el pago.</span></label>
+            : <button className="button button-secondary form-submit" type="button"
+              disabled={paymentBusy || selectedSeats.length !== 1 || !selectedDestinationIsValid || seatsBusy || stopsBusy}
+              onClick={() => onUsePass(chosenPass.pass_id)}>{paymentBusy ? 'Reservando...' : 'Usar 1 viaje del abono'} <Icon name="ticket" size={17} /></button>}
         </div>}
         {!session && <Notice kind="warning">Iniciá sesión con tu cuenta de pasajero para comprar y consultar el pasaje.</Notice>}
         <Notice kind="warning">Estás en modo de prueba. Se abrirá el checkout de prueba de Mercado Pago; no se aceptarán pagos reales.</Notice>
@@ -1106,11 +1114,11 @@ function CheckoutPage({ trip, stops, stopsBusy, seats, seatsBusy, boardingStop, 
           disabled={paymentBusy || selectedSeats.length !== passengerCount || selectedSeats.some((seat) => seat.price == null)
             || !selectedDestinationIsValid || seatsBusy || stopsBusy || phone.trim().length < 7
             || !primaryPassengerComplete || !extrasComplete}
-          onClick={() => session ? onStartPayment(phone, additionalPassengers, primaryPassenger) : onLogin()}>
+          onClick={() => session ? onStartPayment(phone, additionalPassengers, primaryPassenger, groupPass?.pass_id ?? '') : onLogin()}>
           {paymentBusy ? 'Preparando el pago...' : session ? 'Continuar al pago de prueba' : 'Ingresar para continuar'} <Icon name="arrow" size={17} />
         </button>
       </div>
-      <aside className="summary-card"><span className="eyebrow muted-eyebrow">RESUMEN</span><h2>{trip.origin_place_name} <Icon name="arrow" size={17} /> {trip.destination_place_name}</h2><p className="summary-date"><Icon name="calendar" size={16} />{formatDate(departureDay(trip))}</p><div className="summary-divider" /><div className="summary-company"><span className="company-avatar blue"><Icon name="bus" size={18} /></span><span><strong>{trip.company_name}</strong><small>Servicio {trip.service_code}</small></span></div><div className="summary-stops"><span><small>Subís en</small><strong>{selectedPlace(boardingStop)?.stop_name ?? '—'}</strong></span><span><small>Bajás en</small><strong>{selectedPlace(alightingStop)?.stop_name ?? '—'}</strong></span></div>{selectedSeats.length > 0 && <div className="summary-selected-seats">{selectedSeats.map((seat) => <span key={seat.cell_id}>Asiento {seat.seat_label} · {seatClassNames[seat.seat_class] ?? seat.seat_class ?? 'Estándar'} · {formatPrice(seat.price)}</span>)}</div>}<div className="summary-total"><span>Total estimado</span><strong>{selectedSeats.length === passengerCount ? formatPrice(total) : 'Elegí tus asientos'}</strong></div><small className="summary-caption">La selección no queda reservada.</small></aside>
+      <aside className="summary-card"><span className="eyebrow muted-eyebrow">RESUMEN</span><h2>{trip.origin_place_name} <Icon name="arrow" size={17} /> {trip.destination_place_name}</h2><p className="summary-date"><Icon name="calendar" size={16} />{formatDate(departureDay(trip))}</p><div className="summary-divider" /><div className="summary-company"><span className="company-avatar blue"><Icon name="bus" size={18} /></span><span><strong>{trip.company_name}</strong><small>Servicio {trip.service_code}</small></span></div><div className="summary-stops"><span><small>Subís en</small><strong>{selectedPlace(boardingStop)?.stop_name ?? '—'}</strong></span><span><small>Bajás en</small><strong>{selectedPlace(alightingStop)?.stop_name ?? '—'}</strong></span></div>{selectedSeats.length > 0 && <div className="summary-selected-seats">{selectedSeats.map((seat) => <span key={seat.cell_id}>Asiento {seat.seat_label} · {seatClassNames[seat.seat_class] ?? seat.seat_class ?? 'Estándar'} · {formatPrice(seat.price)}</span>)}</div>}<div className="summary-total"><span>{groupPass ? 'Total a pagar (titular con abono)' : 'Total estimado'}</span><strong>{selectedSeats.length === passengerCount ? formatPrice(totalToPay) : 'Elegí tus asientos'}</strong></div><small className="summary-caption">La selección no queda reservada.</small></aside>
     </div>
   </section>;
 }
@@ -1358,21 +1366,121 @@ function AuthPage({ mode, setMode, onSuccess }) {
 }
 
 function AccountPage({ session, onTickets, onLogout }) {
-  const [name, setName] = useState([session.user.user_metadata.first_name, session.user.user_metadata.last_name].filter(Boolean).join(' '));
-  const [error, setError] = useState('');
+  const [profile, setProfile] = useState(null);
+  const [loadError, setLoadError] = useState('');
+  const [panel, setPanel] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState(null);
+  const [newEmail, setNewEmail] = useState('');
+  const [passwords, setPasswords] = useState({ current: '', next: '', repeat: '' });
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteConfirmed, setDeleteConfirmed] = useState(false);
   useEffect(() => {
     let active = true;
-    void supabase.from('passenger_profiles').select('first_name,last_name')
+    void supabase.from('passenger_profiles').select('first_name,last_name,dni,birth_date')
       .eq('user_id', session.user.id)
       .maybeSingle()
       .then(({ data, error: resultError }) => {
         if (!active) return;
-        if (resultError) setError(errorText(resultError));
-        else if (data) setName(`${data.first_name} ${data.last_name}`);
+        if (resultError) setLoadError(errorText(resultError));
+        else setProfile(data);
       });
     return () => { active = false; };
   }, [session.user.id]);
-  return <section className="account-card account-summary"><span className="eyebrow">MI CUENTA</span><h1>Hola{name ? `, ${name}` : ''}.</h1><p>{session.user.email}</p>{error && <Notice kind="error">{error}</Notice>}<div className="account-actions"><button className="button button-primary" onClick={onTickets}>Ver mis pasajes</button><button className="button button-secondary" onClick={onLogout}>Cerrar sesión</button></div><Notice kind="info">Tus pasajes se asocian a tu cuenta mediante DNI y correo electrónico.</Notice></section>;
+  const metadata = session.user.user_metadata ?? {};
+  const data = profile ?? { first_name: metadata.first_name ?? '', last_name: metadata.last_name ?? '', dni: metadata.dni ?? '', birth_date: metadata.birth_date ?? '' };
+  const birthLabel = data.birth_date ? data.birth_date.split('-').reverse().join('/') : '—';
+  const open = (next) => { setPanel(panel === next ? '' : next); setMessage(null); };
+  const verifyPassword = async (password) => {
+    const { error } = await supabase.auth.signInWithPassword({ email: session.user.email, password });
+    return !error;
+  };
+  const changeEmail = async (event) => {
+    event.preventDefault();
+    const email = newEmail.trim().toLowerCase();
+    if (email === session.user.email.toLowerCase()) { setMessage({ kind: 'error', text: 'Ese ya es tu correo actual.' }); return; }
+    setBusy(true);
+    const { error } = await supabase.auth.updateUser({ email }, { emailRedirectTo: new URL(import.meta.env.BASE_URL, window.location.origin).toString() });
+    setBusy(false);
+    if (error) { setMessage({ kind: 'error', text: errorText(error) }); return; }
+    setNewEmail('');
+    setMessage({ kind: 'success', text: 'Te enviamos un correo para confirmar el cambio. Tu correo actual sigue activo hasta que lo confirmes.' });
+  };
+  const changePassword = async (event) => {
+    event.preventDefault();
+    if (passwords.next.length < 8) { setMessage({ kind: 'error', text: 'La contraseña nueva debe tener al menos 8 caracteres.' }); return; }
+    if (passwords.next !== passwords.repeat) { setMessage({ kind: 'error', text: 'Las contraseñas nuevas no coinciden.' }); return; }
+    setBusy(true);
+    if (!(await verifyPassword(passwords.current))) {
+      setBusy(false);
+      setMessage({ kind: 'error', text: 'La contraseña actual no es correcta.' });
+      return;
+    }
+    const { error } = await supabase.auth.updateUser({ password: passwords.next });
+    setBusy(false);
+    if (error) { setMessage({ kind: 'error', text: errorText(error) }); return; }
+    setPasswords({ current: '', next: '', repeat: '' });
+    setMessage({ kind: 'success', text: 'Cambiaste tu contraseña.' });
+  };
+  const deleteAccount = async (event) => {
+    event.preventDefault();
+    setBusy(true);
+    const { error } = await supabase.functions.invoke('delete-passenger-account', { body: { password: deletePassword } });
+    if (error) {
+      setBusy(false);
+      setMessage({ kind: 'error', text: await functionErrorText(error) });
+      return;
+    }
+    await supabase.auth.signOut();
+    setBusy(false);
+  };
+  return <section className="profile-page">
+    <div className="page-top"><div className="flow-heading"><span className="eyebrow muted-eyebrow">MI CUENTA</span><h1>Hola{data.first_name ? `, ${data.first_name}` : ''}.</h1><p>Tus datos y la seguridad de tu cuenta.</p></div></div>
+    <div className="form-card account-profile">
+      {loadError && <Notice kind="error">{loadError}</Notice>}
+      <dl className="profile-data">
+        <div><dt>Nombre</dt><dd>{data.first_name || '—'}</dd></div>
+        <div><dt>Apellido</dt><dd>{data.last_name || '—'}</dd></div>
+        <div><dt>DNI</dt><dd>{data.dni || '—'}</dd></div>
+        <div><dt>Fecha de nacimiento</dt><dd>{birthLabel}</dd></div>
+        <div className="full-width"><dt>Correo</dt><dd>{session.user.email}</dd></div>
+      </dl>
+      <p className="muted profile-edit-hint">El nombre, el apellido, el DNI y la fecha de nacimiento no se pueden modificar. Tus pasajes se asocian a tu cuenta mediante DNI y correo.</p>
+      <div className="account-actions">
+        <button className="button button-primary" onClick={onTickets}>Ver mis pasajes</button>
+        <button className="button button-secondary" onClick={onLogout}>Cerrar sesión</button>
+      </div>
+    </div>
+    <div className="form-card account-profile">
+      <h2>Seguridad</h2>
+      {message && <Notice kind={message.kind}>{message.text}</Notice>}
+      <div className="account-panels">
+        <button type="button" className={panel === 'email' ? 'account-panel-toggle selected' : 'account-panel-toggle'} onClick={() => open('email')}>Cambiar correo</button>
+        <button type="button" className={panel === 'password' ? 'account-panel-toggle selected' : 'account-panel-toggle'} onClick={() => open('password')}>Cambiar contraseña</button>
+      </div>
+      {panel === 'email' && <form onSubmit={changeEmail} className="account-panel">
+        <label className="input-field"><span>Correo nuevo</span><input type="email" autoComplete="email" value={newEmail} onChange={(event) => setNewEmail(event.target.value)} maxLength={254} required /></label>
+        <button className="button button-primary form-submit" disabled={busy}>{busy ? 'Guardando...' : 'Cambiar correo'}</button>
+      </form>}
+      {panel === 'password' && <form onSubmit={changePassword} className="account-panel">
+        <label className="input-field"><span>Contraseña actual</span><input type="password" autoComplete="current-password" value={passwords.current} onChange={(event) => setPasswords({ ...passwords, current: event.target.value })} required /></label>
+        <label className="input-field"><span>Contraseña nueva</span><input type="password" autoComplete="new-password" minLength={8} value={passwords.next} onChange={(event) => setPasswords({ ...passwords, next: event.target.value })} required /></label>
+        <label className="input-field"><span>Repetí la contraseña nueva</span><input type="password" autoComplete="new-password" minLength={8} value={passwords.repeat} onChange={(event) => setPasswords({ ...passwords, repeat: event.target.value })} required /></label>
+        <button className="button button-primary form-submit" disabled={busy}>{busy ? 'Guardando...' : 'Cambiar contraseña'}</button>
+      </form>}
+    </div>
+    <div className="form-card account-profile account-danger">
+      <h2>Eliminar mi cuenta</h2>
+      <p className="muted">Se borran tus datos personales (nombre, DNI, fecha de nacimiento, correo y teléfono) y no vas a poder volver a entrar. Las ventas ya realizadas quedan como registros anónimos de la empresa, a nombre de «Usuario eliminado». No se puede deshacer, y tiene que estar sin pasajes vigentes, sin abonos con viajes y sin pagos en curso.</p>
+      {panel !== 'delete'
+        ? <button type="button" className="button button-secondary" onClick={() => open('delete')}>Quiero eliminar mi cuenta</button>
+        : <form onSubmit={deleteAccount} className="account-panel">
+          <label className="input-field"><span>Tu contraseña</span><input type="password" autoComplete="current-password" value={deletePassword} onChange={(event) => setDeletePassword(event.target.value)} required /></label>
+          <label className="consent"><input type="checkbox" checked={deleteConfirmed} onChange={(event) => setDeleteConfirmed(event.target.checked)} /><span>Entiendo que se eliminan mis datos y que no se puede deshacer.</span></label>
+          <button className="button button-primary form-submit" disabled={busy || !deleteConfirmed || !deletePassword}>{busy ? 'Eliminando...' : 'Eliminar mi cuenta definitivamente'}</button>
+        </form>}
+    </div>
+  </section>;
 }
 
 function TicketsPage({ onTrack }) {
