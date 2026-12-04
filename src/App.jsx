@@ -730,7 +730,7 @@ function ConnectedApp() {
       </header>
 
       <main>
-        {authMessage && <Notice kind="info">{authMessage}</Notice>}
+        {authMessage && !(section === 'account' && !session) && <Notice kind="info">{authMessage}</Notice>}
         {section === 'search' && stage === 'results' && (
           <SearchResults
             places={places} placesLoading={placesLoading} origin={origin} originInput={originInput}
@@ -789,7 +789,7 @@ function ConnectedApp() {
         {section === 'account' && (
           session
             ? <AccountPage session={session} onTickets={() => navigate('tickets')} onLogout={signOut} />
-            : <AuthPage mode={accountMode} setMode={setAccountMode} onSuccess={() => {
+            : <AuthPage notice={authMessage} mode={accountMode} setMode={setAccountMode} onSuccess={() => {
               setSection(checkoutOrderId ? 'checkoutResult' : selectedTrip ? 'search' : 'account');
               setAuthMessage('');
             }} />
@@ -1318,7 +1318,7 @@ function SeatPicker({ seats, selectedSeats, passengerCount, onToggle, onPassenge
   </section>;
 }
 
-function AuthPage({ mode, setMode, onSuccess }) {
+function AuthPage({ notice, mode, setMode, onSuccess }) {
   const [form, setForm] = useState({ first_name: '', last_name: '', dni: '', birth_date: '', email: '', password: '' });
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(null);
@@ -1347,6 +1347,7 @@ function AuthPage({ mode, setMode, onSuccess }) {
   };
   return <section className="account-page">
     <div className="page-top"><div className="flow-heading"><span className="eyebrow muted-eyebrow">TU CUENTA DE PASAJERO</span><h1>Todos tus viajes, en un solo lugar.</h1><p>Consultá tus pasajes y códigos QR cuando los necesites.</p></div></div>
+    {notice && <div className="account-notice"><Notice kind="info">{notice}</Notice></div>}
     <form className="form-card account-card" onSubmit={submit}>
       <div className="account-icon"><Icon name="user" size={24} /></div>
       <div className="account-mode-switch" role="group" aria-label="Tipo de acceso"><button type="button" className={mode === 'login' ? 'selected' : ''} onClick={() => { setMode('login'); setMessage(null); }}>Ingresar</button><button type="button" className={mode === 'signup' ? 'selected' : ''} onClick={() => { setMode('signup'); setMessage(null); }}>Crear cuenta</button></div>

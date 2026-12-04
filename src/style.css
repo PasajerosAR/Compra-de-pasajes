@@ -854,3 +854,12 @@ select option::checkmark { color: var(--brand); }
   .profile-data { grid-template-columns: 1fr; }
   .account-panels .account-panel-toggle { flex: 1 1 100%; }
 }
+
+/* Ingresar: el encabezado negro ocupa todo el ancho y el aviso queda debajo, junto al formulario */
+.account-page > .page-top { grid-column: 1 / -1; margin-bottom: 0; }
+.account-page > .account-notice { grid-column: 1; grid-row: 2; margin-top: 28px; }
+.account-page > .account-card { grid-column: 2; grid-row: 2; margin-top: 28px; }
+@media (max-width: 900px) {
+  .account-page > .account-notice, .account-page > .account-card { margin-top: 0; }
+  .account-page > .account-notice { margin: 18px 0; }
+}
