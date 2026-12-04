@@ -136,6 +136,25 @@ async function functionErrorText(error) {
   return errorText(error);
 }
 
+// Datos de contacto públicos de las empresas: los reclamos se hacen directamente con ellas.
+const CLAIMS_TEXT = 'Los reclamos por el servicio de transporte se hacen directamente con la empresa que lo presta. pasajeros.ar es una plataforma de venta de pasajes y no interviene en esos reclamos.';
+let contactsPromise;
+function useCompanyContacts() {
+  const [list, setList] = useState([]);
+  useEffect(() => {
+    let active = true;
+    contactsPromise ??= supabase.rpc('public_company_contacts').then(({ data }) => data ?? []);
+    void contactsPromise.then((rows) => { if (active) setList(rows); });
+    return () => { active = false; };
+  }, []);
+  return list;
+}
+const contactText = (c) => [c?.address, c?.contact_email, c?.contact_phone].filter(Boolean).join(' · ');
+function ClaimsNote({ company }) {
+  const contact = useCompanyContacts().find((c) => c.company_name === company);
+  return <p className="claims-note"><strong>Reclamos:</strong> {CLAIMS_TEXT} <strong>Empresa {company}</strong>{contactText(contact) ? `: ${contactText(contact)}` : '. Pedile sus datos de contacto a la empresa.'}</p>;
+}
+
 function Icon({ name, size = 18 }) {
   const paths = {
     arrow: <><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></>,
@@ -814,6 +833,7 @@ function ConnectedApp() {
           </button>
           <span className="footer-tagline">Una forma más simple de viajar.</span>
         </div>
+        <p className="footer-claims">{CLAIMS_TEXT} Los datos de contacto de cada empresa están en «Empresas» y en tus pasajes.</p>
         <span className="footer-demo"><Icon name="info" size={15} /> Compras web en modo de prueba · hasta 4 pasajes por operación</span>
       </footer>
       <nav className="mobile-nav" aria-label="Navegación inferior">
@@ -915,6 +935,7 @@ function CompanyLogo({ name, logoPath }) {
 }
 
 function CompaniesPage({ companies, loading, error, search, onSearch, onSelect, onCopyLink }) {
+  const contacts = useCompanyContacts();
   const filteredCompanies = companies.filter((company) =>
     normalizeText(company.company_name).includes(normalizeText(search)));
   return <section className="companies-page">
@@ -940,6 +961,7 @@ function CompaniesPage({ companies, loading, error, search, onSearch, onSelect, 
             <strong>{company.company_name}</strong>
             <span>Ver sus pasajes <Icon name="arrow" size={15} /></span>
           </button>
+          <p className="company-contact">{contactText(contacts.find((c) => c.company_id === company.company_id)) || 'Sin datos de contacto cargados'}</p>
           <button className="company-share-button" onClick={() => onCopyLink(company)}>Copiar enlace para compartir</button>
         </article>;
       })}
@@ -1118,7 +1140,7 @@ function CheckoutPage({ trip, stops, stopsBusy, seats, seatsBusy, boardingStop, 
           {paymentBusy ? 'Preparando el pago...' : session ? 'Continuar al pago de prueba' : 'Ingresar para continuar'} <Icon name="arrow" size={17} />
         </button>
       </div>
-      <aside className="summary-card"><span className="eyebrow muted-eyebrow">RESUMEN</span><h2>{trip.origin_place_name} <Icon name="arrow" size={17} /> {trip.destination_place_name}</h2><p className="summary-date"><Icon name="calendar" size={16} />{formatDate(departureDay(trip))}</p><div className="summary-divider" /><div className="summary-company"><span className="company-avatar blue"><Icon name="bus" size={18} /></span><span><strong>{trip.company_name}</strong><small>Servicio {trip.service_code}</small></span></div><div className="summary-stops"><span><small>Subís en</small><strong>{selectedPlace(boardingStop)?.stop_name ?? '—'}</strong></span><span><small>Bajás en</small><strong>{selectedPlace(alightingStop)?.stop_name ?? '—'}</strong></span></div>{selectedSeats.length > 0 && <div className="summary-selected-seats">{selectedSeats.map((seat) => <span key={seat.cell_id}>Asiento {seat.seat_label} · {seatClassNames[seat.seat_class] ?? seat.seat_class ?? 'Estándar'} · {formatPrice(seat.price)}</span>)}</div>}<div className="summary-total"><span>{groupPass ? 'Total a pagar (titular con abono)' : 'Total estimado'}</span><strong>{selectedSeats.length === passengerCount ? formatPrice(totalToPay) : 'Elegí tus asientos'}</strong></div><small className="summary-caption">La selección no queda reservada.</small></aside>
+      <aside className="summary-card"><span className="eyebrow muted-eyebrow">RESUMEN</span><h2>{trip.origin_place_name} <Icon name="arrow" size={17} /> {trip.destination_place_name}</h2><p className="summary-date"><Icon name="calendar" size={16} />{formatDate(departureDay(trip))}</p><div className="summary-divider" /><div className="summary-company"><span className="company-avatar blue"><Icon name="bus" size={18} /></span><span><strong>{trip.company_name}</strong><small>Servicio {trip.service_code}</small></span></div><div className="summary-stops"><span><small>Subís en</small><strong>{selectedPlace(boardingStop)?.stop_name ?? '—'}</strong></span><span><small>Bajás en</small><strong>{selectedPlace(alightingStop)?.stop_name ?? '—'}</strong></span></div>{selectedSeats.length > 0 && <div className="summary-selected-seats">{selectedSeats.map((seat) => <span key={seat.cell_id}>Asiento {seat.seat_label} · {seatClassNames[seat.seat_class] ?? seat.seat_class ?? 'Estándar'} · {formatPrice(seat.price)}</span>)}</div>}<div className="summary-total"><span>{groupPass ? 'Total a pagar (titular con abono)' : 'Total estimado'}</span><strong>{selectedSeats.length === passengerCount ? formatPrice(totalToPay) : 'Elegí tus asientos'}</strong></div><small className="summary-caption">La selección no queda reservada.</small><ClaimsNote company={trip.company_name} /></aside>
     </div>
   </section>;
 }
@@ -1472,7 +1494,7 @@ function AccountPage({ session, onTickets, onLogout }) {
     </div>
     <div className="form-card account-profile account-danger">
       <h2>Eliminar mi cuenta</h2>
-      <p className="muted">Se borran todos tus datos. No se puede deshacer, y tiene que estar sin pasajes vigentes, sin abonos con viajes y sin pagos en curso.</p>
+      <p className="muted">Se borran tus datos personales (nombre, DNI, fecha de nacimiento, correo y teléfono) y no vas a poder volver a entrar. Las ventas ya realizadas quedan como registros anónimos de la empresa, a nombre de «Usuario eliminado». No se puede deshacer, y tiene que estar sin pasajes vigentes, sin abonos con viajes y sin pagos en curso.</p>
       {panel !== 'delete'
         ? <button type="button" className="button button-secondary" onClick={() => open('delete')}>Quiero eliminar mi cuenta</button>
         : <form onSubmit={deleteAccount} className="account-panel">
@@ -1548,6 +1570,7 @@ function TicketsPage({ onTrack }) {
 function TicketCard({ ticket, onTrack, onChanged }) {
   const [qr, setQr] = useState('');
   const [printBusy, setPrintBusy] = useState(false);
+  const contact = useCompanyContacts().find((c) => c.company_name === ticket.company_name);
   const printThis = async () => {
     const paymentLabels = { cash: 'Efectivo', debit: 'Débito', credit: 'Crédito', transfer: 'Transferencia', mp: 'Mercado Pago', pass: 'Abono', complimentary: 'Sin cargo' };
     setPrintBusy(true);
@@ -1562,7 +1585,8 @@ function TicketCard({ ticket, onTrack, onChanged }) {
       }, {
         company: ticket.company_name, service: ticket.service_code, route: ticket.route_name,
         origin: ticket.route_origin ?? '', destination: ticket.route_destination ?? '',
-        date: new Date(`${departureDay(ticket)}T12:00:00`).toLocaleDateString('es-AR'), departure: formatTime(ticket.scheduled_departure)
+        date: new Date(`${departureDay(ticket)}T12:00:00`).toLocaleDateString('es-AR'), departure: formatTime(ticket.scheduled_departure),
+        claims: `${CLAIMS_TEXT} Empresa ${ticket.company_name}${contactText(contact) ? `: ${contactText(contact)}` : ''}`
       });
     } catch (printError) { setCancelError(errorText(printError)); }
     setPrintBusy(false);
@@ -1591,6 +1615,7 @@ function TicketCard({ ticket, onTrack, onChanged }) {
     <div className="ticket-route"><div><span>FECHA Y SALIDA</span><strong>{formatTime(ticket.scheduled_departure)}</strong><small>{formatDate(departureDay(ticket))}</small></div><div className="ticket-route-line"><i /><Icon name="arrow" size={19} /><i /></div><div className="ticket-destination"><span>RECORRIDO</span><strong>{ticket.route_name}</strong><small>{ticket.company_name}</small></div></div>
     <div className="ticket-stop-details"><span><small>PARADA DE ASCENSO</small><strong>{ticket.from_stop}</strong></span><span><small>PARADA DE DESCENSO</small><strong>{ticket.to_stop}</strong></span></div>
     <div className="ticket-details"><div className="qr-placeholder">{qr ? <img src={qr} alt={`Código QR del pasaje de servicio ${ticket.service_code}`} /> : <span>Generando QR…</span>}<small>Presentá este código al conductor</small></div><div className="passenger-details"><span>Pasajero</span><strong>{ticket.passenger_name}</strong><span>DNI</span><strong>{ticket.passenger_dni}</strong><span>Correo</span><strong>{ticket.passenger_email}</strong><span>Asiento</span><strong>{ticket.seat_label ?? 'Sin asignar'}</strong><span>Importe</span><strong>{formatPrice(ticket.price)}</strong></div></div>
+    <ClaimsNote company={ticket.company_name} />
     <div className="ticket-actions">
       <button className="button button-primary" disabled={ticket.ticket_status === 'cancelled' || printBusy} onClick={() => void printThis()}><Icon name="ticket" size={17} /> {printBusy ? 'Preparando...' : 'Imprimir / guardar PDF'}</button>
       {['scheduled', 'in_progress'].includes(ticket.trip_status) && ticket.ticket_status !== 'cancelled' && <button className="button button-secondary" onClick={() => onTrack(ticket.trip_id)}><Icon name="track" size={17} /> Seguir unidad</button>}

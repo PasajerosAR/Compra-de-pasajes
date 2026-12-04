@@ -862,3 +862,11 @@ select option::checkmark { color: var(--brand); }
   .search-form .swap-button { top: 32px; width: 32px; height: 32px; }
   .search-form .search-button { min-height: 50px; font-size: 16px; }
 }
+
+/* Reclamos: datos de contacto de la empresa */
+.footer { flex-wrap: wrap; }
+.footer-claims { order: 3; flex: 1 1 100%; max-width: 78ch; margin: 0; font-size: 11px; line-height: 1.5; color: #9a9a9a; }
+.claims-note { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid rgba(25,25,25,.12); font-size: 12px; line-height: 1.5; color: var(--muted); }
+.claims-note strong { color: var(--ink); font-weight: 700; }
+.ticket-card .claims-note { margin: 14px 18px 0; }
+.company-contact { margin: 0 14px 10px; font-size: 12px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
