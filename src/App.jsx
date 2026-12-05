@@ -4,10 +4,11 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { configured, supabase } from './supabase';
 import logoMaleta from './assets/logo-maleta.png';
-import heroFoto from './assets/hero-foto.webp';
+import heroBus from './assets/bus-hero.webp';
 import { findPlaceByInput, normalizeText, placeLabel } from './places';
 import { seatColumnTemplate } from './seatGrid';
 import Select from './Select';
+import { DestinationCards, DestinationsPage, FollowPage, FaqPage, ContactPage, destinationPhoto } from './InfoPages';
 import { printTicketA4 } from './ticketPrint';
 
 const today = () => {
@@ -17,6 +18,7 @@ const today = () => {
 const TODAY = today();
 const COMPANY_TRIP_PAGE_SIZE = 10;
 const NO_FILTERS = { fromPlace: null, toPlace: null, date: null };
+const NO_DESTINATION_FILTERS = { companyId: '', fromPlace: '', toPlace: '', date: '' };
 const MAX_BOOKING_DATE = (() => {
   const maxDate = new Date(`${TODAY}T12:00:00`);
   maxDate.setDate(maxDate.getDate() + 180);
@@ -52,18 +54,18 @@ function passDaysText(days, companyId) {
 }
 
 // Origen/destino con sugerencias que ignoran acentos y mayúsculas ("parana" encuentra "Paraná")
-function PlaceInput({ label, value, onChange, places, placeholder, required, disabled }) {
+function PlaceInput({ label, value, onChange, places, placeholder, required, disabled, inputClassName = '' }) {
   const [open, setOpen] = useState(false);
   const needle = normalizeText(value);
-  const options = places.filter((place) => !needle || normalizeText(placeLabel(place)).includes(needle)).slice(0, 8);
+  const options = places.filter((place) => !needle || normalizeText(placeLabel(place)).includes(needle));
   const exact = options.length === 1 && normalizeText(placeLabel(options[0])) === needle;
   return <>
-    <input aria-label={label} value={value} placeholder={placeholder} required={required} disabled={disabled} autoComplete="off"
+    <input className={inputClassName} aria-label={label} aria-autocomplete="list" aria-expanded={open && options.length > 0 && !exact} value={value} placeholder={placeholder} required={required} disabled={disabled} autoComplete="off"
       onChange={(event) => { onChange(event.target.value); setOpen(true); }}
       onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} />
     {open && !disabled && options.length > 0 && !exact && <ul className="place-suggestions" role="listbox" aria-label={`Sugerencias de ${label.toLowerCase()}`}>
       {options.map((place) => <li key={place.place_id} role="option" aria-selected="false"
-        onMouseDown={(event) => { event.preventDefault(); onChange(placeLabel(place)); setOpen(false); }}>{placeLabel(place)}</li>)}
+        onPointerDown={(event) => { event.preventDefault(); onChange(placeLabel(place)); setOpen(false); }}>{placeLabel(place)}</li>)}
     </ul>}
   </>;
 }
@@ -74,7 +76,7 @@ function formatPrice(value) {
 }
 
 // Pantallas principales que se recuerdan en la dirección (?seccion=...) para que F5 no vuelva al inicio
-const URL_SECTIONS = ['tickets', 'account', 'passes', 'companies'];
+const URL_SECTIONS = ['tickets', 'account', 'passes', 'companies', 'destinations', 'follow', 'faq', 'contact'];
 const sectionFromUrl = () => {
   const query = new URLSearchParams(window.location.search);
   if (query.get('viaje')) return 'tracking';
@@ -149,7 +151,7 @@ function useCompanyContacts() {
   }, []);
   return list;
 }
-const contactText = (c) => [c?.address, c?.contact_email, c?.contact_phone].filter(Boolean).join(' · ');
+const contactText = (c) => [[c?.address, c?.city, c?.province].filter(Boolean).join(', '), c?.contact_email, c?.contact_phone].filter(Boolean).join(' · ');
 function ClaimsNote({ company }) {
   const contact = useCompanyContacts().find((c) => c.company_name === company);
   return <p className="claims-note"><strong>Reclamos:</strong> {CLAIMS_TEXT} <strong>Empresa {company}</strong>{contactText(contact) ? `: ${contactText(contact)}` : '. Pedile sus datos de contacto a la empresa.'}</p>;
@@ -160,7 +162,18 @@ function Icon({ name, size = 18 }) {
     arrow: <><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></>,
     back: <path d="m15 18-6-6 6-6" />,
     bus: <><path d="M8 6v6m8-6v6M3 12h18M5 19h14a2 2 0 0 0 2-2V7a3 3 0 0 0-3-3H6a3 3 0 0 0-3 3v10a2 2 0 0 0 2 2Zm1 0v2m12-2v2" /></>,
+    card: <><rect x="2" y="5" width="20" height="14" rx="2" /><path d="M2 10h20M6 15h4" /></>,
     calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 11h18" /></>,
+    bolt: <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" />,
+    headset: <><path d="M4 14v-2a8 8 0 0 1 16 0v2" /><rect x="2" y="14" width="4" height="6" rx="1.5" /><rect x="18" y="14" width="4" height="6" rx="1.5" /><path d="M20 20c0 1.5-2 2-5 2" /></>,
+    checkCircle: <><circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" /></>,
+    chevron: <path d="m6 9 6 6 6-6" />,
+    home: <><path d="M3 11 12 3l9 8" /><path d="M5 10v10h5v-6h4v6h5V10" /></>,
+    eye: <><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></>,
+    eyeOff: <><path d="M3 3l18 18" /><path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.5 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a9.8 9.8 0 0 0 4.1-.9" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /></>,
+    filter: <><path d="M4 5h16M7 12h10m-7 7h4" /><circle cx="7" cy="5" r="1.5" /><circle cx="16" cy="12" r="1.5" /><circle cx="10" cy="19" r="1.5" /></>,
+    lock: <><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></>,
+    mail: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></>,
     info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v5m0-8h.01" /></>,
     pin: <><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2.5" /></>,
     track: <><circle cx="12" cy="12" r="3" /><circle cx="12" cy="12" r="8" /><path d="M12 2v3m0 14v3M2 12h3m14 0h3" /></>,
@@ -189,6 +202,7 @@ function ConnectedApp() {
   const [section, setSection] = useState(sectionFromUrl);
   const [stage, setStage] = useState('results');
   const [session, setSession] = useState(null);
+  useEffect(() => { window.scrollTo(0, 0); }, [section, stage]);
   const [places, setPlaces] = useState([]);
   const [placesLoading, setPlacesLoading] = useState(true);
   const [companies, setCompanies] = useState([]);
@@ -211,7 +225,8 @@ function ConnectedApp() {
   const [companyFilters, setCompanyFilters] = useState({ fromPlace: null, toPlace: null, date: null });
   const companyRequest = useRef(0);
   // al entrar (sin empresa elegida ni búsqueda) se listan los próximos viajes de todas las empresas por hora de salida
-  const [listAll, setListAll] = useState(() => !new URLSearchParams(window.location.search).has('empresa'));
+  const [listAll, setListAll] = useState(false);
+  const [searchResultsVisible, setSearchResultsVisible] = useState(false);
   const [searchBusy, setSearchBusy] = useState(false);
   const [searchError, setSearchError] = useState('');
   const [selectedTrip, setSelectedTrip] = useState(null);
@@ -244,17 +259,18 @@ function ConnectedApp() {
       p_page: page,
       p_page_size: COMPANY_TRIP_PAGE_SIZE
     });
-    if (requestId !== companyRequest.current) return;
+    if (requestId !== companyRequest.current) return false;
     setSearchBusy(false);
     if (error) {
       setTrips([]);
       setTotalTrips(0);
       setSearchError(errorText(error));
-      return;
+      return false;
     }
     const rows = data ?? [];
     setTrips(rows);
     setTotalTrips(Number(rows[0]?.total_count ?? 0));
+    return true;
   }, []);
 
   useEffect(() => {
@@ -481,6 +497,7 @@ function ConnectedApp() {
 
   const search = async (event) => {
     event.preventDefault();
+    setSearchResultsVisible(true);
     setSearchError('');
     if (companyId && !companies.some((company) => company.company_id === companyId)) {
       setSearchError('La empresa de este enlace no está disponible.');
@@ -502,16 +519,15 @@ function ConnectedApp() {
       const filters = { fromPlace: origin || null, toPlace: destination || null, date: date || null };
       setCompanyFilters(filters);
       setCompanyPage(1);
-      void loadCompanyTrips(companyId, 1, filters);
-      return;
+      return await loadCompanyTrips(companyId, 1, filters);
     }
     if (!origin || !destination) {
       setSearchError('No pudimos identificar una localidad. Escribí su nombre completo o elegí una sugerencia.');
-      return;
+      return false;
     }
     if (origin === destination) {
       setSearchError('Elegí localidades distintas para el origen y el destino.');
-      return;
+      return false;
     }
     setListAll(false);
     setSearchBusy(true);
@@ -522,9 +538,10 @@ function ConnectedApp() {
       p_company: companyId || null
     });
     setSearchBusy(false);
-    if (error) { setTrips([]); setTotalTrips(0); setSearchError(errorText(error)); return; }
+    if (error) { setTrips([]); setTotalTrips(0); setSearchError(errorText(error)); return false; }
     setTrips(data ?? []);
     setTotalTrips(data?.length ?? 0);
+    return true;
   };
 
   const setOriginFromPlace = (placeId) => {
@@ -603,8 +620,12 @@ function ConnectedApp() {
     }
   };
 
-  const navigate = (nextSection) => {
+  const navigate = (nextSection, nextDestinationFilters = NO_DESTINATION_FILTERS) => {
     setAuthMessage('');
+    if (nextSection === 'destinations') {
+      setDestinationFilters(nextDestinationFilters);
+      setDestinationPage(1);
+    }
     if ((nextSection === 'tickets' || nextSection === 'account') && !session) {
       setSection('account');
       setAccountMode('login');
@@ -619,6 +640,28 @@ function ConnectedApp() {
       setStage('results');
     }
   };
+  const searchDestinations = (event) => {
+    event.preventDefault();
+    setSearchError('');
+    if ((originInput.trim() && !origin) || (destinationInput.trim() && !destination)) {
+      setSearchError('No pudimos identificar una localidad. Escribí su nombre completo o elegí una sugerencia.');
+      return false;
+    }
+    if (!origin || !destination) {
+      setSearchError('Elegí un origen y un destino para buscar viajes en Destinos.');
+      return false;
+    }
+    if (origin === destination) {
+      setSearchError('Elegí localidades distintas para el origen y el destino.');
+      return false;
+    }
+    if (!date) {
+      setSearchError('Elegí una fecha para buscar viajes en Destinos.');
+      return false;
+    }
+    navigate('destinations', { ...NO_DESTINATION_FILTERS, fromPlace: origin, toPlace: destination, date });
+    return true;
+  };
 
   const signOut = async () => {
     const { error } = await supabase.auth.signOut();
@@ -626,11 +669,106 @@ function ConnectedApp() {
     else { setSection('search'); setAuthMessage(''); }
   };
 
+  const [followTrips, setFollowTrips] = useState([]);
+  const [followLoading, setFollowLoading] = useState(false);
+  useEffect(() => {
+    if (section !== 'follow') return;
+    setFollowLoading(true);
+    void supabase.rpc('public_company_trips', { p_company: null, p_from_place: null, p_to_place: null, p_date: null, p_page: 1, p_page_size: 40 })
+      .then(({ data }) => { setFollowTrips(data ?? []); setFollowLoading(false); });
+  }, [section]);
+  const [destinationTrips, setDestinationTrips] = useState([]);
+  const [destinationTotalTrips, setDestinationTotalTrips] = useState(0);
+  const [destinationPage, setDestinationPage] = useState(1);
+  const [destinationFilters, setDestinationFilters] = useState(NO_DESTINATION_FILTERS);
+  const [destinationLoading, setDestinationLoading] = useState(false);
+  const [destinationError, setDestinationError] = useState('');
+  useEffect(() => {
+    if (section !== 'destinations') return undefined;
+    let active = true;
+    setDestinationLoading(true);
+    setDestinationError('');
+    void supabase.rpc('public_company_trips', {
+      p_company: destinationFilters.companyId || null,
+      p_from_place: destinationFilters.fromPlace || null,
+      p_to_place: destinationFilters.toPlace || null,
+      p_date: destinationFilters.date || null,
+      p_page: destinationPage,
+      p_page_size: COMPANY_TRIP_PAGE_SIZE
+    }).then(({ data, error }) => {
+      if (!active) return;
+      setDestinationLoading(false);
+      if (error) {
+        setDestinationTrips([]);
+        setDestinationTotalTrips(0);
+        setDestinationError(errorText(error));
+        return;
+      }
+      const rows = data ?? [];
+      setDestinationTrips(rows);
+      setDestinationTotalTrips(Number(rows[0]?.total_count ?? 0));
+    });
+    return () => { active = false; };
+  }, [section, destinationPage, destinationFilters]);
+  const pickDestination = (place) => {
+    setDestinationFilters({ ...NO_DESTINATION_FILTERS, toPlace: place.place_id });
+    setDestinationPage(1);
+    setSection('destinations');
+    setStage('results');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  const chooseTrip = (trip) => {
+    const originPlaceId = trip.origin_place_id ?? origin;
+    const destinationPlaceId = trip.destination_place_id ?? destination;
+    setSelectedTrip({
+      ...trip,
+      origin_place_id: originPlaceId,
+      destination_place_id: destinationPlaceId,
+      origin_place_name: places.find((place) => place.place_id === originPlaceId)?.place_name ?? trip.from_stop_name,
+      destination_place_name: places.find((place) => place.place_id === destinationPlaceId)?.place_name ?? trip.to_stop_name
+    });
+    setSection('search');
+    setStage('checkout');
+    if (!session) {
+      setAccountMode('login');
+      setAuthMessage('Ingresá o registrate para continuar con la selección de asientos.');
+      setSection('account');
+    }
+  };
+
   const resetSearch = () => {
     setSelectedTrip(null);
     setStage('results');
     setCheckoutError('');
     setSelectedSeats([]);
+  };
+  const goHome = () => {
+    const url = new URL(window.location.href);
+    ['empresa', 'viaje', 'checkout', 'order_id', 'seccion'].forEach((key) => url.searchParams.delete(key));
+    window.history.pushState(defaultViewState(), '', url);
+    companyRequest.current += 1;
+    setCompanyId('');
+    setOrigin('');
+    setOriginInput('');
+    setDestination('');
+    setDestinationInput('');
+    setDate(TODAY);
+    setPassengerCount('1');
+    setListAll(false);
+    setSearchResultsVisible(false);
+    setTrips([]);
+    setTotalTrips(0);
+    setCompanyPage(1);
+    setCompanyFilters(NO_FILTERS);
+    setSearchBusy(false);
+    setSearchError('');
+    setSelectedTrip(null);
+    setSelectedSeats([]);
+    setCheckoutOrderId('');
+    setTrackingTrip(null);
+    setSection('search');
+    setStage('results');
+    setAuthMessage('');
   };
 
   // pagar un pasaje con el abono (viaje del saldo, sin pasar por Mercado Pago)
@@ -731,24 +869,28 @@ function ConnectedApp() {
     window.location.assign(data.checkout_url);
   };
 
+  const destinationOrigin = places.find((place) => place.place_id === destinationFilters.fromPlace);
+  const destinationTarget = places.find((place) => place.place_id === destinationFilters.toPlace);
+
   return (
     <div className="app">
       <header className="topbar">
         <div className="topbar-inner">
-          <button className="brand" onClick={() => { navigate('search'); resetSearch(); }} aria-label="Pasajeros.ar, ir a buscar viaje">
-            <img className="brand-mark" src={logoMaleta} alt="" width="30" height="46" /><span>pasajeros<span className="brand-dot">.ar</span></span>
+          <button className="brand" onClick={goHome} aria-label="Pasajeros.ar, ir al inicio">
+            <img className="brand-mark" src={logoMaleta} alt="" width="30" height="46" /><span>Pasajeros<span className="brand-dot">.ar</span></span>
           </button>
           <nav className="desktop-nav" aria-label="Navegación principal">
-            <button className={section === 'search' ? 'nav-link active' : 'nav-link'} onClick={() => navigate('search')}>Buscar viaje</button>
-            <button className={section === 'companies' ? 'nav-link active' : 'nav-link'} onClick={() => { setAuthMessage(''); setSection('companies'); }}>Empresas</button>
-            <button className={section === 'passes' ? 'nav-link active' : 'nav-link'} onClick={() => navigate('passes')}>Abonos</button>
-            <button className={section === 'tickets' ? 'nav-link active' : 'nav-link'} onClick={() => navigate('tickets')}>Mis pasajes</button>
-            <button className={section === 'account' ? 'nav-link active' : 'nav-link'} onClick={() => navigate('account')}>{session ? 'Mi cuenta' : 'Ingresar'}</button>
+            <button className={section === 'search' ? 'nav-link active' : 'nav-link'} onClick={goHome}><Icon name="home" size={18} />Inicio</button>
+            <button className={section === 'destinations' ? 'nav-link active' : 'nav-link'} onClick={() => navigate('destinations')}>Destinos</button>
+            <button className={section === 'faq' ? 'nav-link active' : 'nav-link'} onClick={() => navigate('faq')}>Preguntas Frecuentes</button>
+            <button className={section === 'contact' ? 'nav-link active' : 'nav-link'} onClick={() => navigate('contact')}>Contacto</button>
           </nav>
+          <span className="secure-badge"><Icon name="shield" size={18} />Compra segura</span>
+          <AccountMenu session={session} section={section} onNavigate={navigate} onLogout={signOut} />
         </div>
       </header>
 
-      <main>
+      <main className={section === 'search' && stage === 'results' && !searchResultsVisible && !companyId && !listAll ? 'home-main' : ''}>
         {authMessage && !(section === 'account' && !session) && <Notice kind="info">{authMessage}</Notice>}
         {section === 'search' && stage === 'results' && (
           <SearchResults
@@ -757,23 +899,15 @@ function ConnectedApp() {
             passengerCount={passengerCount} sortBy={sortBy} trips={sortedTrips} busy={searchBusy} error={searchError}
             totalTrips={companyId || listAll ? totalTrips : sortedTrips.length} page={companyPage}
             totalPages={companyId || listAll ? Math.ceil(totalTrips / COMPANY_TRIP_PAGE_SIZE) : 1} listAll={listAll}
+            searchResultsVisible={searchResultsVisible}
+            companies={companies}
             company={companies.find((company) => company.company_id === companyId) ?? null}
+            onShowAllDestinations={() => navigate('destinations')}
             onOrigin={setOriginFromPlace} onOriginInput={(value) => typePlace(value, setOriginInput, setOrigin)}
             onDestination={setDestinationFromPlace}
             onDestinationInput={(value) => typePlace(value, setDestinationInput, setDestination)}
-            onClearCompany={clearCompany} onDate={setDate} onPassengerCount={setPassengerCount}
-            onSort={setSortBy} onSearch={search} onPage={changeCompanyPage} onTrack={(tripId) => startTracking(tripId, 'search')} onChoose={(trip) => {
-              const originPlaceId = trip.origin_place_id ?? origin;
-              const destinationPlaceId = trip.destination_place_id ?? destination;
-              setSelectedTrip({
-                ...trip,
-                origin_place_id: originPlaceId,
-                destination_place_id: destinationPlaceId,
-                origin_place_name: places.find((place) => place.place_id === originPlaceId)?.place_name ?? trip.from_stop_name,
-                destination_place_name: places.find((place) => place.place_id === destinationPlaceId)?.place_name ?? trip.to_stop_name
-              });
-              setStage('checkout');
-            }}
+            onPickPlace={pickDestination} onClearCompany={clearCompany} onDate={setDate} onPassengerCount={setPassengerCount}
+            onSort={setSortBy} onSearch={search} onSearchToDestinations={searchDestinations} onPage={changeCompanyPage} onTrack={(tripId) => startTracking(tripId, 'search')} onChoose={chooseTrip}
           />
         )}
         {section === 'companies' && (
@@ -813,9 +947,34 @@ function ConnectedApp() {
               setAuthMessage('');
             }} />
         )}
+        {section === 'destinations' && <DestinationsPage>
+          {destinationError && <Notice kind="error">{destinationError}</Notice>}
+          {destinationLoading && <p className="loading-state">Buscando viajes disponibles...</p>}
+          {!destinationLoading && !destinationError && <DestinationTripResults
+            trips={destinationTrips}
+            totalTrips={destinationTotalTrips}
+            page={destinationPage}
+            totalPages={Math.ceil(destinationTotalTrips / COMPANY_TRIP_PAGE_SIZE)}
+            loading={destinationLoading}
+            companies={companies}
+            places={places}
+            filters={destinationFilters}
+            originName={destinationOrigin?.place_name ?? 'Todos los orígenes'}
+            destinationName={destinationTarget?.place_name ?? 'Todos los destinos'}
+            passengerCount={passengerCount}
+            onPassengerCount={setPassengerCount}
+            onPage={setDestinationPage}
+            onFilter={(filters) => { setDestinationFilters(filters); setDestinationPage(1); }}
+            onChoose={chooseTrip}
+            onTrack={(tripId) => startTracking(tripId, 'destinations')}
+          />}
+        </DestinationsPage>}
+        {section === 'follow' && <FollowPage trips={followTrips} loading={followLoading} Icon={Icon} formatTime={formatTime} formatDate={formatDate} departureDay={departureDay} onTrack={(tripId) => startTracking(tripId, 'follow')} />}
+        {section === 'faq' && <FaqPage Icon={Icon} />}
+        {section === 'contact' && <ContactPage Icon={Icon} />}
         {section === 'passes' && <PassesPage onBuy={buyPass} onMine={() => navigate('tickets')} />}
         {section === 'tickets' && session && <TicketsPage onTrack={startTracking} />}
-        {section === 'tracking' && trackingTrip && <TrackingPage tripId={trackingTrip} backLabel={trackingBack === 'search' ? 'Volver a los resultados' : 'Volver a mis pasajes'} onBack={() => {
+        {section === 'tracking' && trackingTrip && <TrackingPage tripId={trackingTrip} backLabel={trackingBack === 'search' ? 'Volver a los resultados' : trackingBack === 'follow' ? 'Volver a seguimiento' : trackingBack === 'destinations' ? 'Volver a destinos' : 'Volver a mis pasajes'} onBack={() => {
           if (openedFromLink.current) { openedFromLink.current = false; setSection('search'); setTrackingTrip(null); }
           else window.history.back();
         }} />}
@@ -827,17 +986,20 @@ function ConnectedApp() {
       </main>
 
       <footer className="footer">
+        <svg className="footer-wave" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true">
+          <path fill="var(--green)" d="M0 38 C220 4 350 4 600 29 S1000 76 1440 18 V70 H0 Z" />
+          <path fill="var(--ink)" d="M0 46 C220 12 350 12 600 37 S1000 84 1440 26 V70 H0 Z" />
+        </svg>
         <div className="footer-brand">
-          <button className="brand" onClick={() => { navigate('search'); resetSearch(); }} aria-label="Pasajeros.ar, ir a buscar viaje">
+          <button className="brand" onClick={goHome} aria-label="Pasajeros.ar, ir al inicio">
             <img className="brand-mark" src={logoMaleta} alt="" width="30" height="46" /><span>pasajeros<span className="brand-dot">.ar</span></span>
           </button>
           <span className="footer-tagline">Una forma más simple de viajar.</span>
         </div>
-        <p className="footer-claims">{CLAIMS_TEXT} Los datos de contacto de cada empresa están en «Empresas» y en tus pasajes.</p>
         <span className="footer-demo"><Icon name="info" size={15} /> Compras web en modo de prueba · hasta 4 pasajes por operación</span>
       </footer>
       <nav className="mobile-nav" aria-label="Navegación inferior">
-        <button className={section === 'search' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => navigate('search')}><Icon name="search" size={20} /><span>Buscar</span></button>
+        <button className={section === 'destinations' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => navigate('destinations')}><Icon name="pin" size={20} /><span>Destinos</span></button>
         <button className={section === 'companies' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => { setAuthMessage(''); setSection('companies'); }}><Icon name="bus" size={20} /><span>Empresas</span></button>
         <button className={section === 'passes' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => navigate('passes')}><Icon name="ticket" size={20} /><span>Abonos</span></button>
         <button className={section === 'tickets' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => navigate('tickets')}><Icon name="ticket" size={20} /><span>Mis pasajes</span></button>
@@ -850,52 +1012,269 @@ function ConnectedApp() {
 function SearchResults(props) {
   const { places, placesLoading, origin, originInput, destination, destinationInput, date, passengerCount,
     sortBy, trips, busy, error, company, totalTrips, page, totalPages, onOrigin, onOriginInput,
-    onDestination, onDestinationInput, onDate, onPassengerCount, onSort, onSearch, onChoose, onTrack,
-    onClearCompany, onPage, listAll } = props;
+    onDestination, onDestinationInput, onDate, onPassengerCount, onSort, onSearch, onSearchToDestinations, onChoose, onTrack,
+    onClearCompany, onPage, listAll, searchResultsVisible, onPickPlace, onShowAllDestinations, companies } = props;
+  const [searchEditing, setSearchEditing] = useState(false);
+  const [selectedCompanies, setSelectedCompanies] = useState([]);
+  const [selectedDepartureBands, setSelectedDepartureBands] = useState([]);
+  const [priceLimit, setPriceLimit] = useState(null);
+  const [onlyAvailable, setOnlyAvailable] = useState(false);
+  useEffect(() => {
+    setSelectedCompanies([]);
+    setSelectedDepartureBands([]);
+    setPriceLimit(null);
+    setOnlyAvailable(false);
+  }, [origin, destination, date]);
+  const popular = places.filter((place) => destinationPhoto(place.place_name));
   const listMode = Boolean(company) || listAll;
+  const showResults = listMode || searchResultsVisible;
+  const homeMode = !showResults;
   const originName = places.find((place) => place.place_id === origin)?.place_name;
   const destinationName = places.find((place) => place.place_id === destination)?.place_name;
   const resultCount = listMode ? totalTrips : trips.length;
   const firstResult = resultCount === 0 ? 0 : (page - 1) * COMPANY_TRIP_PAGE_SIZE + 1;
   const lastResult = Math.min(page * COMPANY_TRIP_PAGE_SIZE, resultCount);
+  const priceValues = trips.map((trip) => Number(trip.price)).filter(Number.isFinite);
+  const maxTripPrice = Math.max(1000, ...priceValues);
+  const companyNames = [...new Set(trips.map((trip) => trip.company_name))];
+  const departureBands = [
+    { key: 'morning', label: 'Mañana (06:00 – 12:00)', test: (hour) => hour >= 6 && hour < 12 },
+    { key: 'afternoon', label: 'Tarde (12:00 – 18:00)', test: (hour) => hour >= 12 && hour < 18 },
+    { key: 'night', label: 'Noche (18:00 – 06:00)', test: (hour) => hour >= 18 || hour < 6 }
+  ];
+  const filteredTrips = trips.filter((trip) => {
+    const hour = Number(formatTime(trip.scheduled_departure).slice(0, 2));
+    return (!selectedCompanies.length || selectedCompanies.includes(trip.company_name))
+      && (!selectedDepartureBands.length || selectedDepartureBands.some((band) => departureBands.find((item) => item.key === band)?.test(hour)))
+      && (priceLimit == null || (trip.price != null && Number(trip.price) <= priceLimit))
+      && (!onlyAvailable || (!trip.in_transit && Number(trip.available_seats) > 0));
+  });
+  const filtersActive = selectedCompanies.length > 0 || selectedDepartureBands.length > 0 || priceLimit != null || onlyAvailable;
+  const resetFilters = () => {
+    setSelectedCompanies([]);
+    setSelectedDepartureBands([]);
+    setPriceLimit(null);
+    setOnlyAvailable(false);
+  };
   const swap = () => { onOrigin(destination); onDestination(origin); };
+  const searchForm = <section className="search-panel" aria-label="Buscar servicios">
+    <form className="search-form" onSubmit={async (event) => {
+      const succeeded = await (homeMode ? onSearchToDestinations(event) : onSearch(event));
+      if (succeeded) setSearchEditing(false);
+    }}>
+      <label className="field location-field"><span className="field-label">Origen</span><span className="field-control"><Icon name="pin" size={18} /><PlaceInput label="Origen" value={originInput} onChange={onOriginInput} places={places} placeholder="Seleccioná origen" required={!company} disabled={placesLoading} /></span></label>
+      <button className="swap-button" type="button" onClick={swap} aria-label="Intercambiar origen y destino"><Icon name="swap" size={18} /></button>
+      <label className="field location-field"><span className="field-label">Destino</span><span className="field-control"><Icon name="pin" size={18} /><PlaceInput label="Destino" value={destinationInput} onChange={onDestinationInput} places={places} placeholder="Seleccioná destino" required={!company} disabled={placesLoading} /></span></label>
+      <label className="field date-field"><span className="field-label">Fecha</span><span className="field-control"><Icon name="calendar" size={18} /><input aria-label="Fecha de viaje" type="date" min={TODAY} max={MAX_BOOKING_DATE} value={date} onChange={(event) => onDate(event.target.value)} required={!company} /></span></label>
+      <div className="field passenger-field"><span className="field-label">Pasajeros</span><span className="field-control"><Icon name="user" size={18} /><Select ariaLabel="Cantidad de pasajeros" value={passengerCount} onChange={onPassengerCount} options={[1, 2, 3, 4].map((count) => ({ value: String(count), label: `${count} ${count === 1 ? 'pasajero' : 'pasajeros'}` }))} /></span></div>
+      <button className="button button-primary search-button" type="submit" disabled={busy || placesLoading}>{busy ? 'Buscando...' : <><Icon name="search" size={20} /> Buscar Pasajes</>}</button>
+    </form>
+  </section>;
   return <>
-    <div className="home-top"><div className="home-top-inner">
-    <section className="hero">
-      <div className="hero-copy"><h1>Tu pasaje,<span>en un minuto.</span></h1><p>Compará horarios de todas las empresas, elegí tu asiento y pagá. Sin filas, sin llamadas.</p></div>
-      <div className="hero-photo"><img src={heroFoto} alt="Una pasajera muestra su pasaje digital con código QR en el celular" /></div>
-    </section>
-    <section className="search-panel" aria-label="Buscar servicios">
-      <form className="search-form" onSubmit={onSearch}>
-        <label className="field location-field"><span className="field-label">Origen</span><span className="field-control"><Icon name="pin" size={18} /><PlaceInput label="Origen" value={originInput} onChange={onOriginInput} places={places} placeholder="¿Desde dónde salís?" required={!company} disabled={placesLoading} /></span></label>
-        <button className="swap-button" type="button" onClick={swap} aria-label="Intercambiar origen y destino"><Icon name="swap" size={18} /></button>
-        <label className="field location-field"><span className="field-label">Destino</span><span className="field-control"><Icon name="pin" size={18} /><PlaceInput label="Destino" value={destinationInput} onChange={onDestinationInput} places={places} placeholder="¿A dónde vas?" required={!company} disabled={placesLoading} /></span></label>
-        <label className="field date-field"><span className="field-label">Fecha</span><span className="field-control"><Icon name="calendar" size={18} /><input aria-label="Fecha de viaje" type="date" min={TODAY} max={MAX_BOOKING_DATE} value={date} onChange={(event) => onDate(event.target.value)} required={!company} /></span></label>
-        <div className="field passenger-field"><span className="field-label">Pasajeros</span><span className="field-control"><Icon name="user" size={18} /><Select ariaLabel="Cantidad de pasajeros" value={passengerCount} onChange={onPassengerCount} options={[1, 2, 3, 4].map((count) => ({ value: String(count), label: `${count} ${count === 1 ? 'pasajero' : 'pasajeros'}` }))} /></span></div>
-        <button className="button button-primary search-button" type="submit" disabled={busy || placesLoading}>{busy ? 'Buscando...' : 'Buscar'}</button>
-      </form>
-    </section>
+    <div className={`home-top${homeMode ? '' : ' results-top'}`} style={{ '--hero-image': `url(${heroBus})` }}><div className="home-top-inner">
+    {homeMode && <section className="hero">
+      <div className="hero-copy"><span className="hero-kicker">Tu próximo viaje, más cerca</span><h1>Comprá tus pasajes<br className="desktop-hero-break" /> de forma <span>fácil, rápida<br className="desktop-hero-break" /> y segura</span></h1><p>Viajá tranquilo, nosotros te llevamos.</p></div>
+    </section>}
+    {homeMode && searchForm}
+    {!homeMode && <section className="hero results-hero">
+      <div className="hero-copy"><span className="hero-kicker">Tu próximo viaje, más cerca</span><h1>Comprá fácil, <span>viajá tranquilo</span></h1></div>
+    </section>}
     </div></div>
+    {homeMode && <ul className="trust-strip" aria-label="Compra segura">
+      <li><Icon name="shield" size={38} /><div><strong>Compra 100% Segura</strong><span>Tus datos protegidos</span></div></li>
+      <li><Icon name="card" size={38} /><div><strong>Pagá como quieras</strong><span>Mercado Pago y más</span></div></li>
+      <li><Icon name="headset" size={38} /><div><strong>Atención Personalizada</strong><span>Estamos para ayudarte</span></div></li>
+      <li><Icon name="checkCircle" size={38} /><div><strong>Empresas Verificadas</strong><span>Viajá con confianza</span></div></li>
+    </ul>}
+    {homeMode && <ul className="feature-row" aria-label="Beneficios">
+      <li><Icon name="bolt" size={38} /><div><strong>Reserva en segundos</strong><span>Sin complicaciones</span></div></li>
+      <li><Icon name="ticket" size={38} /><div><strong>Tus pasajes al instante</strong><span>Por email y en tu celular</span></div></li>
+      <li><Icon name="pin" size={38} /><div><strong>Seguimiento en tiempo real</strong><span>Conocé el estado de tu viaje</span></div></li>
+      <li><Icon name="headset" size={38} /><div><strong>Soporte 24/7</strong><span>Siempre disponibles</span></div></li>
+    </ul>}
     {company && <div className="company-filter-banner" role="status">
       <span>Mostrando pasajes de <strong>{company.company_name}</strong></span>
       <button className="text-button" onClick={onClearCompany}>Ver todas las empresas</button>
     </div>}
     {error && <Notice kind="error">{error}</Notice>}
-    <div className="content-grid">
+    {showResults && <PurchaseProgress currentStep={2} steps={['Origen y destino', 'Seleccioná tu viaje', 'Tus datos y pago']} />}
+    {!homeMode && <div className="search-summary">
+      <div><strong>{listAll ? 'Próximas salidas' : `${originName ?? (company ? 'Todos los orígenes' : 'Origen')} → ${destinationName ?? (company ? 'Todos los destinos' : 'Destino')}`}</strong>
+        <span>{date ? formatDate(date) : 'Próximas fechas disponibles'} · {passengerCount} {passengerCount === '1' ? 'pasajero' : 'pasajeros'}</span>
+      </div>
+      <button type="button" className="button button-secondary" onClick={() => setSearchEditing((current) => !current)}>{searchEditing ? 'Cerrar búsqueda' : 'Modificar búsqueda'}</button>
+    </div>}
+    {!homeMode && searchEditing && <div className="results-search-edit">{searchForm}</div>}
+    {showResults && <div className={`content-grid${listMode ? ' list-mode' : ''}`}>
+      {!listMode && <aside className="results-filters" aria-label="Filtros de viajes">
+        <h3><Icon name="filter" size={18} />Filtros</h3>
+        <fieldset><legend>Empresa</legend>
+          <label><input type="checkbox" checked={selectedCompanies.length === 0} onChange={() => setSelectedCompanies([])} />Todas las empresas</label>
+          {companyNames.map((name) => <label key={name}><input type="checkbox" checked={selectedCompanies.includes(name)} onChange={() => setSelectedCompanies((current) => current.includes(name) ? current.filter((item) => item !== name) : [...current, name])} />{name}</label>)}
+        </fieldset>
+        <fieldset><legend>Horario de salida</legend>
+          {departureBands.map((band) => <label key={band.key}><input type="checkbox" checked={selectedDepartureBands.includes(band.key)} onChange={() => setSelectedDepartureBands((current) => current.includes(band.key) ? current.filter((item) => item !== band.key) : [...current, band.key])} />{band.label}</label>)}
+        </fieldset>
+        <fieldset><legend>Precio máximo</legend>
+          <label className="price-filter"><span>{formatPrice(priceLimit ?? maxTripPrice)}</span><input type="range" min="0" max={maxTripPrice} step="100" value={priceLimit ?? maxTripPrice} onChange={(event) => setPriceLimit(Number(event.target.value))} /></label>
+        </fieldset>
+        <label className="available-filter"><input type="checkbox" checked={onlyAvailable} onChange={(event) => setOnlyAvailable(event.target.checked)} />Solo con lugares disponibles</label>
+        <button className="clear-filters" type="button" onClick={resetFilters} disabled={!filtersActive}>Limpiar filtros</button>
+      </aside>}
       <section className="results-section">
-        <div className="section-heading"><div><h2>{listAll ? 'Próximas salidas' : 'Servicios disponibles'}</h2>{!listAll && <p className="route-summary"><Icon name="pin" size={16} /> {originName ?? (company ? 'Todos los orígenes' : 'Origen')} <Icon name="arrow" size={15} /> {destinationName ?? (company ? 'Todos los destinos' : 'Destino')} <span className="summary-separator">·</span> {date ? formatDate(date) : company ? 'Próximos 180 días' : formatDate(date)} <span className="summary-separator">·</span> {passengerCount} {passengerCount === '1' ? 'pasajero' : 'pasajeros'}</p>}</div>
+        <div className="section-heading"><div><h2>{listAll ? 'Próximas salidas' : 'Servicios disponibles'}</h2></div>
           {!listMode && <div className="sort-control"><span>Ordenar por</span><Select ariaLabel="Ordenar servicios" value={sortBy} onChange={onSort} options={[{ value: 'recommended', label: 'Horario' }, { value: 'price', label: 'Menor precio' }]} /></div>}
         </div>
-        <div className="results-count">{resultCount} {listMode ? 'viajes' : 'servicios'} encontrados <span>{listMode && resultCount > 0 ? `Mostrando ${firstResult}–${lastResult} de ${resultCount}` : 'Precios por pasajero'}</span></div>
+        <div className="results-count">{listMode ? resultCount : filteredTrips.length} {listMode ? 'viajes' : 'servicios'} encontrados <span>{listMode && resultCount > 0 ? `Mostrando ${firstResult}–${lastResult} de ${resultCount}` : filtersActive ? `de ${resultCount} según tus filtros` : 'Precios por pasajero'}</span></div>
         {busy && <p className="loading-state">Buscando salidas disponibles...</p>}
-        {!busy && trips.length === 0 && <div className="empty-search"><Icon name="search" size={24} /><h3>{listMode ? 'No encontramos salidas' : 'Encontrá tu próximo viaje'}</h3><p>{listMode ? 'Probá cambiando los filtros o revisá las próximas fechas disponibles.' : 'Elegí origen, destino y fecha para consultar los servicios disponibles.'}</p></div>}
-        <div className="trip-list">{trips.map((trip) => <TripCard key={trip.trip_id} trip={trip} onChoose={onChoose} onTrack={onTrack} />)}</div>
+        {!busy && filteredTrips.length === 0 && <div className="empty-search"><Icon name="search" size={24} /><h3>{resultCount > 0 ? 'No hay viajes con esos filtros' : listMode ? 'No encontramos salidas' : origin && destination ? 'No encontramos servicios para esta ruta' : 'Completá la búsqueda'}</h3><p>{resultCount > 0 ? 'Quitá algún filtro o elegí otra opción.' : listMode ? 'Probá cambiando la fecha o los filtros de búsqueda.' : origin && destination ? 'Probá con otra fecha o revisá más tarde; solo mostramos servicios publicados por las empresas.' : 'Elegí un origen, un destino y una fecha para consultar los servicios.'}</p></div>}
+        <div className="trip-list">{filteredTrips.map((trip) => <TripCard key={trip.trip_id} trip={trip} companies={companies} onChoose={onChoose} onTrack={onTrack} />)}</div>
         {listMode && <Pagination page={page} totalPages={totalPages} onPage={onPage} disabled={busy} />}
         <div className="trust-row"><span><Icon name="shield" size={16} /> Consulta directa al sistema de viajes</span><span><Icon name="ticket" size={16} /> Pasajes vinculados a tu cuenta</span><span><Icon name="info" size={16} /> Checkout seguro en modo de prueba</span></div>
       </section>
       <aside className="aside-card"><div className="aside-icon"><Icon name="ticket" size={21} /></div><h3>Tu viaje, en un solo lugar</h3><p>Consultá tus pasajes desde tu cuenta y seguí la unidad durante el viaje.</p><div className="aside-divider" /><div className="aside-note"><Icon name="shield" size={16} /><span>Las compras se prueban con Mercado Pago en modo test y dependen de la conexión de cada empresa.</span></div></aside>
-    </div>
+    </div>}
+    {homeMode && popular.length > 0 && <section className="popular-destinations" aria-label="Destinos populares">
+      <div className="popular-head"><h2>Destinos populares</h2><button className="view-all-destinations" onClick={onShowAllDestinations}>Ver todos los destinos <Icon name="arrow" size={15} /></button></div>
+      <DestinationCards places={popular} onPick={onPickPlace} Icon={Icon} />
+    </section>}
   </>;
+}
+
+function DestinationTripResults({ trips, totalTrips, page, totalPages, loading, companies, places, filters, originName, destinationName, passengerCount, onPassengerCount, onFilter, onPage, onChoose, onTrack }) {
+  const [draftFilters, setDraftFilters] = useState(filters);
+  const [showAllCompanies, setShowAllCompanies] = useState(false);
+  const [searchEditing, setSearchEditing] = useState(false);
+  const [originInput, setOriginInput] = useState('');
+  const [destinationInput, setDestinationInput] = useState('');
+  const [routeError, setRouteError] = useState('');
+  useEffect(() => {
+    setDraftFilters(filters);
+    setOriginInput(places.find((place) => place.place_id === filters.fromPlace) ? placeLabel(places.find((place) => place.place_id === filters.fromPlace)) : '');
+    setDestinationInput(places.find((place) => place.place_id === filters.toPlace) ? placeLabel(places.find((place) => place.place_id === filters.toPlace)) : '');
+  }, [filters, places]);
+  const updateFilter = (key, value) => setDraftFilters((current) => ({ ...current, [key]: value }));
+  const selectedOrigin = places.find((place) => place.place_id === filters.fromPlace);
+  const selectedDestination = places.find((place) => place.place_id === filters.toPlace);
+  const firstResult = totalTrips === 0 ? 0 : (page - 1) * COMPANY_TRIP_PAGE_SIZE + 1;
+  const lastResult = Math.min(page * COMPANY_TRIP_PAGE_SIZE, totalTrips);
+  const applyFilters = (event) => {
+    event.preventDefault();
+    onFilter(draftFilters);
+  };
+  const clearFilters = () => {
+    setDraftFilters(NO_DESTINATION_FILTERS);
+    setOriginInput('');
+    setDestinationInput('');
+    setRouteError('');
+    onFilter(NO_DESTINATION_FILTERS);
+  };
+  const applyRouteSearch = (event) => {
+    event.preventDefault();
+    const origin = findPlaceByInput(originInput, places);
+    const destination = findPlaceByInput(destinationInput, places);
+    if (originInput.trim() && !origin) {
+      setRouteError('Elegí un origen de la lista o escribí el nombre completo.');
+      return;
+    }
+    if (destinationInput.trim() && !destination) {
+      setRouteError('Elegí un destino de la lista o escribí el nombre completo.');
+      return;
+    }
+    setRouteError('');
+    onFilter({
+      ...draftFilters,
+      fromPlace: origin?.place_id ?? '',
+      toPlace: destination?.place_id ?? ''
+    });
+    setSearchEditing(false);
+  };
+  const closeRouteSearch = () => {
+    setDraftFilters(filters);
+    setOriginInput(selectedOrigin ? placeLabel(selectedOrigin) : '');
+    setDestinationInput(selectedDestination ? placeLabel(selectedDestination) : '');
+    setRouteError('');
+    setSearchEditing(false);
+  };
+  const adjustPassengerCount = (change) => {
+    onPassengerCount(String(Math.max(1, Math.min(4, Number(passengerCount) + change))));
+  };
+
+  return <div className="content-grid destinations-results">
+    <form className="results-filters destinations-filter-form" aria-label="Filtros de viajes" onSubmit={applyFilters}>
+      <h3><Icon name="filter" size={18} />Filtros</h3>
+      <div className="destination-passenger-filter">
+        <span>Pasajeros</span>
+        <div className="destination-passenger-stepper" role="group" aria-label="Cantidad de pasajeros">
+          <button type="button" aria-label="Un pasajero menos" disabled={Number(passengerCount) <= 1} onClick={() => adjustPassengerCount(-1)}>−</button>
+          <output>{passengerCount}</output>
+          <button type="button" aria-label="Un pasajero más" disabled={Number(passengerCount) >= 4} onClick={() => adjustPassengerCount(1)}>+</button>
+        </div>
+      </div>
+      <fieldset className="destination-company-options">
+        <legend>Empresa</legend>
+        <label><input type="checkbox" checked={!draftFilters.companyId} onChange={() => updateFilter('companyId', '')} />Todas las empresas</label>
+        {(showAllCompanies ? companies : companies.slice(0, 4)).map((company) => (
+          <label key={company.company_id}>
+            <input type="checkbox" checked={draftFilters.companyId === company.company_id} onChange={() => updateFilter('companyId', draftFilters.companyId === company.company_id ? '' : company.company_id)} />
+            {company.company_name}
+          </label>
+        ))}
+        {companies.length > 4 && <button className="text-button destination-company-more" type="button" onClick={() => setShowAllCompanies((shown) => !shown)}>{showAllCompanies ? 'Ver menos' : 'Ver más'}</button>}
+      </fieldset>
+      <button className="button button-primary destination-filter-submit" type="submit" disabled={loading}>Aplicar filtros</button>
+      <button className="clear-filters" type="button" onClick={clearFilters} disabled={loading}>Limpiar filtros</button>
+    </form>
+    <section className="results-section" aria-label="Viajes disponibles">
+      <PurchaseProgress currentStep={2} steps={['Origen y destino', 'Seleccioná tu viaje', 'Tus datos y pago']} />
+      <div className="search-summary destination-search-summary">
+        <div>
+          <strong><Icon name="pin" size={17} />{originName} <Icon name="arrow" size={15} /> {destinationName}</strong>
+          <span><Icon name="calendar" size={15} />{filters.date ? formatDate(filters.date) : 'Todas las fechas'} · {passengerCount} {passengerCount === '1' ? 'pasajero' : 'pasajeros'}</span>
+        </div>
+        <button type="button" className="button button-secondary" aria-expanded={searchEditing} onClick={() => searchEditing ? closeRouteSearch() : setSearchEditing(true)}>{searchEditing ? 'Cerrar búsqueda' : 'Modificar búsqueda'}</button>
+      </div>
+      {searchEditing && <form className="destination-route-form" aria-label="Modificar búsqueda" onSubmit={applyRouteSearch}>
+        <div className="destination-filter-control"><span>Origen</span><PlaceInput label="Nuevo origen" value={originInput} onChange={(value) => { setOriginInput(value); setRouteError(''); }} places={places} placeholder="Todos los orígenes" inputClassName="destination-place-input" /></div>
+        <div className="destination-filter-control"><span>Destino</span><PlaceInput label="Nuevo destino" value={destinationInput} onChange={(value) => { setDestinationInput(value); setRouteError(''); }} places={places} placeholder="Todos los destinos" inputClassName="destination-place-input" /></div>
+        <div className="destination-filter-control"><span>Fecha</span><input aria-label="Fecha" type="date" min={TODAY} max={MAX_BOOKING_DATE} value={draftFilters.date} onChange={(event) => updateFilter('date', event.target.value)} /></div>
+        <button className="button button-primary" type="submit" disabled={loading}>Buscar viajes</button>
+        <button className="button button-secondary" type="button" onClick={closeRouteSearch}>Cancelar</button>
+        {routeError && <p className="destination-route-error" role="alert">{routeError}</p>}
+      </form>}
+      <div className="section-heading"><div><h2>Viajes disponibles</h2>
+        <p className="route-summary">{selectedOrigin?.place_name ?? 'Todos los orígenes'} <Icon name="arrow" size={15} /> {selectedDestination?.place_name ?? 'Todos los destinos'} · {filters.companyId ? companies.find((company) => company.company_id === filters.companyId)?.company_name ?? 'Empresa seleccionada' : 'Todas las empresas'}{filters.date ? ` · ${formatDate(filters.date)}` : ''}</p>
+      </div></div>
+      <div className="results-count">{totalTrips} {totalTrips === 1 ? 'viaje encontrado' : 'viajes encontrados'} <span>{totalTrips > 0 ? `Mostrando ${firstResult}–${lastResult} · Página ${page} de ${totalPages}` : 'El resultado incluye todas las páginas y empresas disponibles.'}</span></div>
+      {loading && <p className="loading-state">Buscando viajes...</p>}
+      {!loading && trips.length === 0 && <div className="empty-search"><Icon name="search" size={24} /><h3>{totalTrips ? 'No encontramos viajes' : 'No hay viajes para estos filtros'}</h3><p>Probá con otro origen, destino, empresa o fecha.</p></div>}
+      <div className="trip-list destination-trips">{trips.map((trip) => <TripCard key={trip.trip_id} trip={trip} companies={companies} onChoose={onChoose} onTrack={onTrack} />)}</div>
+      <Pagination page={page} totalPages={totalPages} onPage={onPage} disabled={loading} />
+    </section>
+  </div>;
+}
+
+function AccountMenu({ session, section, onNavigate, onLogout }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const close = (event) => { if (!ref.current?.contains(event.target)) setOpen(false); };
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, [open]);
+  const go = (target) => { setOpen(false); onNavigate(target); };
+  if (!session) return <button className={section === 'account' ? 'account-button active' : 'account-button'} onClick={() => onNavigate('account')}><Icon name="user" size={18} />Ingresar</button>;
+  return <div className="account-menu" ref={ref}>
+    <button className={open || section === 'account' ? 'account-button active' : 'account-button'} aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="user" size={18} />Mi cuenta<Icon name="chevron" size={16} /></button>
+    {open && <div className="account-dropdown" role="menu">
+      <button role="menuitem" onClick={() => go('tickets')}>Mis pasajes</button>
+      <button role="menuitem" onClick={() => go('passes')}>Abonos</button>
+      <button role="menuitem" onClick={() => go('companies')}>Empresas</button>
+      <button role="menuitem" onClick={() => go('account')}>Mi perfil</button>
+      <button role="menuitem" className="danger" onClick={() => { setOpen(false); onLogout(); }}>Cerrar sesión</button>
+    </div>}
+  </div>;
 }
 
 function Pagination({ page, totalPages, onPage, disabled }) {
@@ -969,13 +1348,15 @@ function CompaniesPage({ companies, loading, error, search, onSearch, onSelect, 
   </section>;
 }
 
-function TripCard({ trip, onChoose, onTrack }) {
+function TripCard({ trip, companies = [], onChoose, onTrack }) {
   const fewSeats = !trip.in_transit && trip.available_seats <= 5;
+  const company = companies.find((item) => item.company_name === trip.company_name);
   return <article className="trip-card">
+    <div className="trip-company-brand"><CompanyLogo name={trip.company_name} logoPath={company?.logo_path} /></div>
     <div className="trip-when"><strong>{formatTime(trip.scheduled_departure)}</strong><span>{formatDate(departureDay(trip))}</span></div>
     <div className="trip-main">
       <p className="trip-route"><span>{trip.from_stop_name}</span><Icon name="arrow" size={16} /><span>{trip.to_stop_name}</span></p>
-      <p className="trip-company"><i aria-hidden="true" />{trip.company_name}<span className="trip-dot">·</span><span className="trip-type">{trip.route_name} · Servicio {trip.service_code}</span></p>
+      <p className="trip-company">{trip.company_name}<span className="trip-dot">·</span><span className="trip-type">{trip.route_name} · Servicio {trip.service_code}</span></p>
     </div>
     <div className="trip-price">
       <strong>{formatPrice(trip.price)}</strong>
@@ -985,6 +1366,19 @@ function TripCard({ trip, onChoose, onTrack }) {
       ? null
       : <button className="button button-primary choose-button" onClick={() => onChoose(trip)}>Ver asientos</button>}<button className="button button-secondary track-button" onClick={() => onTrack(trip.trip_id)} aria-label={`Seguir en vivo el servicio ${trip.service_code}`} title="Seguir la unidad en vivo"><Icon name="track" size={18} /></button></div>
   </article>;
+}
+
+function PurchaseProgress({ currentStep, steps }) {
+  return <ol className="purchase-progress" aria-label="Progreso de compra">
+    {steps.map((step, index) => {
+      const stepNumber = index + 1;
+      const state = stepNumber < currentStep ? 'complete' : stepNumber === currentStep ? 'active' : '';
+      return <li key={step} className={state} aria-current={stepNumber === currentStep ? 'step' : undefined}>
+        <span className="purchase-step-number">{stepNumber < currentStep ? <Icon name="checkCircle" size={18} /> : stepNumber}</span>
+        <span>{step}</span>
+      </li>;
+    })}
+  </ol>;
 }
 
 function CheckoutPage({ trip, stops, stopsBusy, seats, seatsBusy, boardingStop, alightingStop, selectedSeats, passengerCount, error, session, paymentBusy, onLogin, onStartPayment, onUsePass, onBoarding, onAlighting, onToggleSeat, onPassengerCount, onBack }) {
@@ -1076,6 +1470,7 @@ function CheckoutPage({ trip, stops, stopsBusy, seats, seatsBusy, boardingStop, 
     <button className="back-button" onClick={onBack}><Icon name="back" size={18} /> Volver a los servicios</button>
     <div className="flow-heading"><span className="eyebrow muted-eyebrow">DETALLES DEL VIAJE</span><h1>Elegí tu tramo y asientos</h1><p>La reserva se mantiene durante 10 minutos mientras completás el pago de prueba.</p></div>
     </div>
+    <PurchaseProgress currentStep={2} steps={['Seleccioná tu viaje', 'Elegí tus asientos', 'Confirmá y pagá']} />
     {error && <Notice kind="error">{error}</Notice>}
     <div className="checkout-grid">
       <div className="form-card">
@@ -1325,7 +1720,7 @@ function SeatPicker({ seats, selectedSeats, passengerCount, onToggle, onPassenge
     <div className="seat-picker-heading"><div><h2>Elegí tus asientos</h2><p>Seleccioná {passengerCount} {passengerCount === 1 ? 'lugar' : 'lugares'}.</p></div><span>{free} disponibles</span></div>
     <div className="seat-count" role="group" aria-label="Cantidad de pasajeros"><span>Pasajeros</span><button type="button" aria-label="Un pasajero menos" disabled={passengerCount <= 1} onClick={() => onPassengerCount(passengerCount - 1)}>−</button><strong>{passengerCount}</strong><button type="button" aria-label="Un pasajero más" disabled={passengerCount >= Math.min(4, free)} onClick={() => onPassengerCount(passengerCount + 1)}>+</button></div>
     {floors.length > 1 && <div className="seat-floor-tabs" role="tablist" aria-label="Piso del vehículo">{floors.map((floor) => <button type="button" key={floor} role="tab" aria-selected={floor === activeFloor} className={floor === activeFloor ? 'active' : ''} onClick={() => setActiveFloor(floor)}>Piso {floor}</button>)}</div>}
-    {floorSeats.length === 0 ? <Notice kind="warning">No hay asientos publicados para este piso.</Notice> : <div className="seat-plan" role="group" aria-label={`Asientos del piso ${activeFloor}`}><div className="seat-front">Frente de la unidad</div>{rows.map((row) => <div className="seat-row live-seat-row" key={row} style={{ gridTemplateColumns: columnTemplate }}>{floorCells.filter((cell) => Number(cell.row_idx) === row).map((cell) => {
+    {floorSeats.length === 0 ? <Notice kind="warning">No hay asientos publicados para este piso.</Notice> : <div className="seat-plan" role="group" aria-label={`Asientos del piso ${activeFloor}`}><div className="seat-front">Puerta delantera</div>{rows.map((row) => <div className="seat-row live-seat-row" key={row} style={{ gridTemplateColumns: columnTemplate }}>{floorCells.filter((cell) => Number(cell.row_idx) === row).map((cell) => {
       if (cell.cell_kind !== 'seat') {
         const label = cellNames[cell.cell_kind] ?? '';
         return <span key={cell.cell_id} className={`seat-cell-placeholder seat-cell-${cell.cell_kind}`} style={{ gridColumn: Number(cell.col_idx) }} title={label} aria-hidden="true">{label}</span>;
@@ -1333,8 +1728,8 @@ function SeatPicker({ seats, selectedSeats, passengerCount, onToggle, onPassenge
       const isSelected = selectedSeats.some((item) => item.cell_id === cell.cell_id);
       const className = String(cell.seat_class ?? '').toLocaleLowerCase('es-AR');
       const limitReached = selectedSeats.length >= passengerCount;
-      return <button type="button" key={cell.cell_id} className={`seat-option ${className.includes('premium') || className.includes('cama') ? 'seat-premium' : ''} ${isSelected ? 'selected' : ''} ${cell.available ? '' : 'occupied'}`} style={{ gridColumn: Number(cell.col_idx) }} disabled={!cell.available || (!isSelected && limitReached)} aria-pressed={isSelected} aria-label={`Asiento ${cell.seat_label}, piso ${cell.floor}, ${seatClassNames[className] ?? cell.seat_class ?? 'estándar'}, ${cell.available ? 'disponible' : 'ocupado'}, ${formatPrice(cell.price)}`} title={`${seatClassNames[className] ?? cell.seat_class ?? 'Estándar'} · ${formatPrice(cell.price)}`} onClick={() => onToggle(cell)}><Icon name="seat" size={16} /><strong>{cell.seat_label}</strong>{isSelected && cell.price != null && <small className="seat-option-price">{formatPrice(cell.price)}</small>}</button>;
-    })}</div>)}</div>}
+      return <button type="button" key={cell.cell_id} className={`seat-option ${className.includes('premium') || className.includes('cama') ? 'seat-premium' : ''} ${isSelected ? 'selected' : ''} ${cell.available ? '' : 'occupied'}`} style={{ gridColumn: Number(cell.col_idx) }} disabled={!cell.available || (!isSelected && limitReached)} aria-pressed={isSelected} aria-label={`Asiento ${cell.seat_label}, piso ${cell.floor}, ${seatClassNames[className] ?? cell.seat_class ?? 'estándar'}, ${cell.available ? 'disponible' : 'ocupado'}, ${formatPrice(cell.price)}`} title={`${seatClassNames[className] ?? cell.seat_class ?? 'Estándar'} · ${formatPrice(cell.price)}`} onClick={() => onToggle(cell)}><strong>{cell.seat_label}</strong>{isSelected && cell.price != null && <small className="seat-option-price">{formatPrice(cell.price)}</small>}</button>;
+    })}</div>)}<div className="seat-back">Puerta trasera</div></div>}
     <div className="seat-legend"><span><i className="free-seat" /> Disponible</span><span><i className="chosen-seat" /> Elegido</span><span><i className="taken-seat" /> Ocupado</span></div>
     <p className="seat-selected-count" aria-live="polite">Elegidos: {selectedSeats.length} de {passengerCount}{selectedSeats.length > 0 && ` · ${formatPrice(selectedSeats.reduce((sum, seat) => sum + Number(seat.price ?? 0), 0))}`}</p>
   </section>;
@@ -1344,6 +1739,24 @@ function AuthPage({ notice, mode, setMode, onSuccess }) {
   const [form, setForm] = useState({ first_name: '', last_name: '', dni: '', birth_date: '', email: '', password: '' });
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(null);
+  const recoverPassword = async () => {
+    const email = form.email.trim().toLowerCase();
+    if (!email) {
+      setMessage({ kind: 'error', text: 'Ingresá tu correo electrónico y te enviaremos un enlace para restablecer la contraseña.' });
+      return;
+    }
+    setBusy(true);
+    setMessage(null);
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: new URL(import.meta.env.BASE_URL, window.location.origin).toString()
+    });
+    setBusy(false);
+    if (error) {
+      setMessage({ kind: 'error', text: errorText(error) });
+      return;
+    }
+    setMessage({ kind: 'success', text: 'Si el correo está registrado, recibirás un enlace para restablecer tu contraseña.' });
+  };
   const submit = async (event) => {
     event.preventDefault();
     setBusy(true);
@@ -1367,25 +1780,47 @@ function AuthPage({ notice, mode, setMode, onSuccess }) {
     }
     onSuccess();
   };
+  const [showPassword, setShowPassword] = useState(false);
+  const switchMode = (next) => { setMode(next); setMessage(null); };
   return <section className="account-page">
-    <div className="page-top"><div className="flow-heading"><span className="eyebrow muted-eyebrow">TU CUENTA DE PASAJERO</span><h1>Todos tus viajes, en un solo lugar.</h1><p>Consultá tus pasajes y códigos QR cuando los necesites.</p></div></div>
-    {notice && <div className="account-notice"><Notice kind="info">{notice}</Notice></div>}
-    <form className="form-card account-card" onSubmit={submit}>
-      <div className="account-icon"><Icon name="user" size={24} /></div>
-      <div className="account-mode-switch" role="group" aria-label="Tipo de acceso"><button type="button" className={mode === 'login' ? 'selected' : ''} onClick={() => { setMode('login'); setMessage(null); }}>Ingresar</button><button type="button" className={mode === 'signup' ? 'selected' : ''} onClick={() => { setMode('signup'); setMessage(null); }}>Crear cuenta</button></div>
-      <h2>{mode === 'signup' ? 'Crear tu cuenta' : 'Ingresar a mi cuenta'}</h2>
+    <aside className="auth-aside" style={{ '--hero-image': `url(${heroBus})` }}>
+      <div className="auth-aside-body">
+        <h1>Viajá tranquilo, comprá tus pasajes de forma segura.</h1>
+        <ul className="auth-benefits">
+          <li><span><Icon name="lock" size={22} /></span><div><strong>Pagás con Mercado Pago</strong><p>No guardamos los datos de tu tarjeta.</p></div></li>
+          <li><span><Icon name="ticket" size={22} /></span><div><strong>Tus pasajes en tu cuenta</strong><p>Con su código QR, siempre a mano.</p></div></li>
+          <li><span><Icon name="track" size={22} /></span><div><strong>Seguí tu viaje</strong><p>Mirá dónde viene la unidad en tiempo real.</p></div></li>
+        </ul>
+      </div>
+      {notice && <div className="account-notice"><Notice kind="info">{notice}</Notice></div>}
+    </aside>
+    <form className="auth-card" onSubmit={submit} noValidate={false}>
+      <div className="auth-tabs" role="tablist" aria-label="Tipo de acceso">
+        <button type="button" role="tab" aria-selected={mode === 'login'} className={mode === 'login' ? 'selected' : ''} onClick={() => switchMode('login')}>Ingresar</button>
+        <button type="button" role="tab" aria-selected={mode === 'signup'} className={mode === 'signup' ? 'selected' : ''} onClick={() => switchMode('signup')}>Registrarse</button>
+      </div>
+      <div className="auth-head"><h2>{mode === 'signup' ? 'Crear cuenta' : 'Iniciar sesión'}</h2><p>{mode === 'signup' ? 'Completá tus datos para comprar y guardar tus pasajes.' : 'Accedé a tu cuenta para continuar.'}</p></div>
       {message && <Notice kind={message.kind}>{message.text}</Notice>}
       {mode === 'signup' && <>
         <div className="form-fields"><label className="input-field"><span>Nombre</span><input autoComplete="given-name" value={form.first_name} onChange={(event) => setForm({ ...form, first_name: event.target.value })} minLength={2} required /></label><label className="input-field"><span>Apellido</span><input autoComplete="family-name" value={form.last_name} onChange={(event) => setForm({ ...form, last_name: event.target.value })} minLength={2} required /></label></div>
         <div className="form-fields"><label className="input-field"><span>DNI</span><input inputMode="numeric" autoComplete="off" value={form.dni} onChange={(event) => setForm({ ...form, dni: event.target.value.replace(/\D/g, '').slice(0, 10) })} minLength={7} maxLength={10} required /></label><label className="input-field"><span>Fecha de nacimiento</span><input type="date" max={TODAY} min="1900-01-01" value={form.birth_date} onChange={(event) => setForm({ ...form, birth_date: event.target.value })} required /></label></div>
       </>}
-      <label className="input-field"><span>Correo electrónico</span><input type="email" autoComplete="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} required /></label>
-      <label className="input-field"><span>Contraseña</span><input type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} minLength={8} required /></label>
+      <label className="input-field icon-input"><span>Correo electrónico</span><div><Icon name="mail" size={18} /><input type="email" autoComplete="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} required /></div></label>
+      <label className="input-field icon-input"><span>Contraseña</span><div><Icon name="lock" size={18} /><input type={showPassword ? 'text' : 'password'} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} minLength={8} required /><button type="button" className="eye-button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'} aria-pressed={showPassword}><Icon name={showPassword ? 'eyeOff' : 'eye'} size={18} /></button></div></label>
+      {mode === 'signup' && <p className="auth-hint">Mínimo 8 caracteres.</p>}
+      {mode === 'login' && <button type="button" className="auth-forgot" onClick={() => void recoverPassword()} disabled={busy}>¿Olvidaste tu contraseña?</button>}
       {mode === 'signup' && <label className="consent"><input type="checkbox" required /><span>Acepto el tratamiento de mis datos para administrar mi cuenta y mis viajes.</span></label>}
-      <button className="button button-primary form-submit" disabled={busy}>{busy ? 'Procesando...' : mode === 'login' ? 'Ingresar' : 'Crear mi cuenta'} <Icon name="arrow" size={17} /></button>
-      <div className="account-footnote"><Icon name="shield" size={15} />Tus datos se usan para asociar pasajes a tu cuenta.</div>
+      <button className="button button-primary auth-submit" disabled={busy}>{busy ? 'Procesando...' : mode === 'login' ? 'Ingresar' : 'Crear mi cuenta'} <Icon name="arrow" size={17} /></button>
+      {SOCIAL_LOGIN_ENABLED && <SocialLogin />}
+      <p className="auth-switch">{mode === 'login' ? '¿No tenés cuenta? ' : '¿Ya tenés cuenta? '}<button type="button" onClick={() => switchMode(mode === 'login' ? 'signup' : 'login')}>{mode === 'login' ? 'Registrate acá' : 'Ingresá acá'}</button></p>
     </form>
   </section>;
+}
+
+// Ingreso con Google, Facebook o Apple: preparado, pero sin uso hasta que se configure en Supabase.
+const SOCIAL_LOGIN_ENABLED = false;
+function SocialLogin() {
+  return <div className="auth-social"><span>o ingresá con</span><div>{['Google', 'Facebook', 'Apple'].map((name) => <button key={name} type="button" disabled>{name}</button>)}</div></div>;
 }
 
 function AccountPage({ session, onTickets, onLogout }) {
