@@ -1042,6 +1042,7 @@ function SearchResults(props) {
     { key: 'afternoon', label: 'Tarde (12:00 – 18:00)', test: (hour) => hour >= 12 && hour < 18 },
     { key: 'night', label: 'Noche (18:00 – 06:00)', test: (hour) => hour >= 18 || hour < 6 }
   ];
+  const extras = useTripExtras(trips);
   const filteredTrips = trips.filter((trip) => {
     const hour = Number(formatTime(trip.scheduled_departure).slice(0, 2));
     return (!selectedCompanies.length || selectedCompanies.includes(trip.company_name))
@@ -1128,7 +1129,7 @@ function SearchResults(props) {
         <div className="results-count">{listMode ? resultCount : filteredTrips.length} {listMode ? 'viajes' : 'servicios'} encontrados <span>{listMode && resultCount > 0 ? `Mostrando ${firstResult}–${lastResult} de ${resultCount}` : filtersActive ? `de ${resultCount} según tus filtros` : 'Precios por pasajero'}</span></div>
         {busy && <p className="loading-state">Buscando salidas disponibles...</p>}
         {!busy && filteredTrips.length === 0 && <div className="empty-search"><Icon name="search" size={24} /><h3>{resultCount > 0 ? 'No hay viajes con esos filtros' : listMode ? 'No encontramos salidas' : origin && destination ? 'No encontramos servicios para esta ruta' : 'Completá la búsqueda'}</h3><p>{resultCount > 0 ? 'Quitá algún filtro o elegí otra opción.' : listMode ? 'Probá cambiando la fecha o los filtros de búsqueda.' : origin && destination ? 'Probá con otra fecha o revisá más tarde; solo mostramos servicios publicados por las empresas.' : 'Elegí un origen, un destino y una fecha para consultar los servicios.'}</p></div>}
-        <div className="trip-list">{filteredTrips.map((trip) => <TripCard key={trip.trip_id} trip={trip} companies={companies} onChoose={onChoose} onTrack={onTrack} />)}</div>
+        <div className="trip-list">{filteredTrips.map((trip) => <TripCard key={trip.trip_id} trip={trip} extra={extras[trip.trip_id]} companies={companies} onChoose={onChoose} onTrack={onTrack} />)}</div>
         {listMode && <Pagination page={page} totalPages={totalPages} onPage={onPage} disabled={busy} />}
         <div className="trust-row"><span><Icon name="shield" size={16} /> Consulta directa al sistema de viajes</span><span><Icon name="ticket" size={16} /> Pasajes vinculados a tu cuenta</span><span><Icon name="info" size={16} /> Checkout seguro en modo de prueba</span></div>
       </section>
@@ -1143,6 +1144,7 @@ function SearchResults(props) {
 
 function DestinationTripResults({ trips, totalTrips, page, totalPages, loading, companies, places, filters, originName, destinationName, passengerCount, onPassengerCount, onFilter, onPage, onChoose, onTrack }) {
   const [draftFilters, setDraftFilters] = useState(filters);
+  const extras = useTripExtras(trips);
   const [showAllCompanies, setShowAllCompanies] = useState(false);
   const [searchEditing, setSearchEditing] = useState(false);
   const [originInput, setOriginInput] = useState('');
@@ -1248,7 +1250,7 @@ function DestinationTripResults({ trips, totalTrips, page, totalPages, loading, 
       <div className="results-count">{totalTrips} {totalTrips === 1 ? 'viaje encontrado' : 'viajes encontrados'} <span>{totalTrips > 0 ? `Mostrando ${firstResult}–${lastResult} · Página ${page} de ${totalPages}` : 'El resultado incluye todas las páginas y empresas disponibles.'}</span></div>
       {loading && <p className="loading-state">Buscando viajes...</p>}
       {!loading && trips.length === 0 && <div className="empty-search"><Icon name="search" size={24} /><h3>{totalTrips ? 'No encontramos viajes' : 'No hay viajes para estos filtros'}</h3><p>Probá con otro origen, destino, empresa o fecha.</p></div>}
-      <div className="trip-list destination-trips">{trips.map((trip) => <TripCard key={trip.trip_id} trip={trip} companies={companies} onChoose={onChoose} onTrack={onTrack} />)}</div>
+      <div className="trip-list destination-trips">{trips.map((trip) => <TripCard key={trip.trip_id} trip={trip} extra={extras[trip.trip_id]} companies={companies} onChoose={onChoose} onTrack={onTrack} />)}</div>
       <Pagination page={page} totalPages={totalPages} onPage={onPage} disabled={loading} />
     </section>
   </div>;
@@ -1348,15 +1350,46 @@ function CompaniesPage({ companies, loading, error, search, onSearch, onSelect, 
   </section>;
 }
 
-function TripCard({ trip, companies = [], onChoose, onTrack }) {
+const durationText = (from, to) => {
+  const minutes = Math.round((new Date(to) - new Date(from)) / 60000);
+  if (!Number.isFinite(minutes) || minutes <= 0) return '';
+  const h = Math.floor(minutes / 60); const m = minutes % 60;
+  return h ? `${h} h${m ? ` ${String(m).padStart(2, '0')} min` : ''}` : `${m} min`;
+};
+
+// Llegada, paradas y clases de asiento de cada viaje de la lista (se piden aparte; si falla, la fila se ve sin esos datos).
+function useTripExtras(trips) {
+  const [extras, setExtras] = useState({});
+  const key = trips.map((trip) => `${trip.trip_id}:${trip.from_stop_id}:${trip.to_stop_id}`).join('|');
+  useEffect(() => {
+    if (trips.length === 0) return undefined;
+    let active = true;
+    void supabase.rpc('public_trip_extras', {
+      p_trips: trips.map((trip) => trip.trip_id), p_from_stops: trips.map((trip) => trip.from_stop_id), p_to_stops: trips.map((trip) => trip.to_stop_id)
+    }).then(({ data, error }) => {
+      if (!active || error) return;
+      setExtras((current) => ({ ...current, ...Object.fromEntries((data ?? []).map((row) => [row.trip_id, row])) }));
+    });
+    return () => { active = false; };
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  return extras;
+}
+
+function TripCard({ trip, extra, companies = [], onChoose, onTrack }) {
   const fewSeats = !trip.in_transit && trip.available_seats <= 5;
   const company = companies.find((item) => item.company_name === trip.company_name);
+  const arrival = extra?.arrival_at;
+  const duration = arrival ? durationText(trip.scheduled_departure, arrival) : '';
+  const classNamesText = (extra?.seat_classes ?? []).map((name) => seatClassNames[name] ?? name).join(' · ');
+  const stopsText = extra ? (extra.stops_between === 0 ? 'Directo' : `${extra.stops_between} ${extra.stops_between === 1 ? 'parada' : 'paradas'}`) : '';
+  const tripMeta = [arrival && `Llega ${formatTime(arrival)}`, duration, stopsText, classNamesText].filter(Boolean).join(' · ');
   return <article className="trip-card">
     <div className="trip-company-brand"><CompanyLogo name={trip.company_name} logoPath={company?.logo_path} /></div>
     <div className="trip-when"><strong>{formatTime(trip.scheduled_departure)}</strong><span>{formatDate(departureDay(trip))}</span></div>
     <div className="trip-main">
       <p className="trip-route"><span>{trip.from_stop_name}</span><Icon name="arrow" size={16} /><span>{trip.to_stop_name}</span></p>
       <p className="trip-company">{trip.company_name}<span className="trip-dot">·</span><span className="trip-type">{trip.route_name} · Servicio {trip.service_code}</span></p>
+      {tripMeta && <p className="trip-meta">{tripMeta}</p>}
     </div>
     <div className="trip-price">
       <strong>{formatPrice(trip.price)}</strong>
