@@ -167,6 +167,7 @@ function Icon({ name, size = 18 }) {
     bolt: <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" />,
     headset: <><path d="M4 14v-2a8 8 0 0 1 16 0v2" /><rect x="2" y="14" width="4" height="6" rx="1.5" /><rect x="18" y="14" width="4" height="6" rx="1.5" /><path d="M20 20c0 1.5-2 2-5 2" /></>,
     checkCircle: <><circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" /></>,
+    clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
     chevron: <path d="m6 9 6 6 6-6" />,
     home: <><path d="M3 11 12 3l9 8" /><path d="M5 10v10h5v-6h4v6h5V10" /></>,
     eye: <><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></>,
@@ -923,7 +924,7 @@ function ConnectedApp() {
         )}
         {section === 'search' && stage === 'checkout' && selectedTrip && (
           <CheckoutPage
-            trip={selectedTrip} stops={tripStops} stopsBusy={stopsBusy} seats={seatOptions} seatsBusy={seatsBusy}
+            companies={companies} trip={selectedTrip} stops={tripStops} stopsBusy={stopsBusy} seats={seatOptions} seatsBusy={seatsBusy}
             boardingStop={boardingStop} alightingStop={alightingStop} selectedSeats={selectedSeats}
             passengerCount={Number(passengerCount)} error={checkoutError}
             session={session} paymentBusy={paymentBusy} onLogin={() => { setAccountMode('login'); setSection('account'); }}
@@ -1416,10 +1417,14 @@ function PurchaseProgress({ currentStep, steps }) {
   </ol>;
 }
 
-function CheckoutPage({ trip, stops, stopsBusy, seats, seatsBusy, boardingStop, alightingStop, selectedSeats, passengerCount, error, session, paymentBusy, onLogin, onStartPayment, onUsePass, onBoarding, onAlighting, onToggleSeat, onPassengerCount, onBack }) {
+function CheckoutPage({ companies = [], trip, stops, stopsBusy, seats, seatsBusy, boardingStop, alightingStop, selectedSeats, passengerCount, error, session, paymentBusy, onLogin, onStartPayment, onUsePass, onBoarding, onAlighting, onToggleSeat, onPassengerCount, onBack }) {
   const [phone, setPhone] = useState('');
   const [additionalPassengers, setAdditionalPassengers] = useState([]);
   const [primaryPassenger, setPrimaryPassenger] = useState({ first_name: '', last_name: '', dni: '', birth_date: '' });
+  const [step, setStep] = useState(2);
+  // Fila = posición de la fila entre las que tienen asientos del mismo piso (la fila del chofer no cuenta).
+  const seatRowNumber = (seat) => [...new Set(seats.filter((cell) => cell.cell_kind === 'seat' && Number(cell.floor) === Number(seat.floor)).map((cell) => Number(cell.row_idx)))].sort((a, b) => a - b).indexOf(Number(seat.row_idx)) + 1;
+  useEffect(() => { if (step === 3 && selectedSeats.length !== passengerCount) setStep(2); }, [step, selectedSeats.length, passengerCount]);
   const [profileLoadError, setProfileLoadError] = useState('');
   const [myPasses, setMyPasses] = useState([]);
   const [passId, setPassId] = useState('');
@@ -1502,14 +1507,23 @@ function CheckoutPage({ trip, stops, stopsBusy, seats, seatsBusy, boardingStop, 
   };
   return <section className="flow-page">
     <div className="page-top">
-    <button className="back-button" onClick={onBack}><Icon name="back" size={18} /> Volver a los servicios</button>
-    <div className="flow-heading"><span className="eyebrow muted-eyebrow">DETALLES DEL VIAJE</span><h1>Elegí tu tramo y asientos</h1><p>La reserva se mantiene durante 10 minutos mientras completás el pago de prueba.</p></div>
+    <button className="back-button" onClick={step === 2 ? onBack : () => setStep(2)}><Icon name="back" size={18} /> {step === 2 ? 'Volver a los servicios' : 'Volver a elegir asientos'}</button>
+    <div className="flow-heading"><span className="eyebrow muted-eyebrow">DETALLES DEL VIAJE</span><h1>{step === 2 ? 'Elegí tus asientos' : 'Confirmá y pagá'}</h1><p>La reserva se mantiene durante 10 minutos mientras completás el pago de prueba.</p></div>
     </div>
-    <PurchaseProgress currentStep={2} steps={['Seleccioná tu viaje', 'Elegí tus asientos', 'Confirmá y pagá']} />
+    <PurchaseProgress currentStep={step} steps={['Seleccioná tu viaje', 'Elegí tus asientos', 'Confirmá y pagá']} />
     {error && <Notice kind="error">{error}</Notice>}
-    <div className="checkout-grid">
-      <div className="form-card">
-        <div className="form-card-heading"><span className="step-number">1</span><div><h2>{trip.company_name} · Servicio {trip.service_code}</h2><p>{formatDate(departureDay(trip))} · Sale {formatTime(trip.scheduled_departure)}</p></div></div>
+    {step === 2 ? <div className="seat-step">
+      <div className="trip-info-card">
+        <div className="trip-info-company"><CompanyLogo name={trip.company_name} logoPath={companies.find((item) => item.company_name === trip.company_name)?.logo_path} /></div>
+        <div className="trip-info-main">
+          <strong>{trip.origin_place_name} <Icon name="arrow" size={17} /> {trip.destination_place_name}</strong>
+          <span>{formatLongDate(trip.scheduled_departure)}</span>
+          <small><span><Icon name="clock" size={15} /> {formatTime(trip.scheduled_departure)}</span><span><Icon name="bus" size={15} /> Servicio {trip.service_code}</span></small>
+        </div>
+        <div className="trip-info-price"><span>Precio por pasajero</span><strong>{formatPrice(trip.price)}</strong></div>
+      </div>
+      <div className="seat-step-grid">
+        <div className="form-card seat-card">
         {stopsBusy ? <p className="loading-state">Cargando paradas...</p> : <>
           <div className="stop-fields">
             <div className="input-field"><span>Parada de ascenso</span><Select ariaLabel="Parada de ascenso" placeholder="Elegí una parada" required value={boardingStop} disabled={originStops.length === 0} onChange={(next) => {
@@ -1522,6 +1536,26 @@ function CheckoutPage({ trip, stops, stopsBusy, seats, seatsBusy, boardingStop, 
           </div>
           {seatsBusy ? <p className="loading-state">Consultando asientos para este tramo...</p> : <SeatPicker seats={seats} selectedSeats={selectedSeats} passengerCount={passengerCount} onToggle={onToggleSeat} onPassengerCount={onPassengerCount} />}
         </>}
+        {selectedSeats.some((seat) => seat.price == null) && <Notice kind="warning">No hay una tarifa publicada para el tramo y la clase de asiento seleccionados.</Notice>}
+        </div>
+        <aside className="seat-side">
+          <div className="seat-side-card">
+            <h2><Icon name="ticket" size={20} /> Tus asientos</h2>
+            {selectedSeats.length === 0 ? <p className="seat-side-empty">Todavía no elegiste asientos. Tocá un lugar libre en el plano.</p> : <ul>{selectedSeats.map((seat) => <li key={seat.cell_id}><i aria-hidden="true" /><span>Fila {seatRowNumber(seat)} - Asiento {seat.seat_label}<small>{seatClassNames[seat.seat_class] ?? seat.seat_class ?? 'Estándar'} · {formatPrice(seat.price)}</small></span><button type="button" aria-label={`Quitar el asiento ${seat.seat_label}`} onClick={() => onToggleSeat(seat)}>×</button></li>)}</ul>}
+            <p className="seat-side-count">{selectedSeats.length} de {passengerCount} {passengerCount === 1 ? 'lugar' : 'lugares'}</p>
+          </div>
+          <div className="seat-side-card seat-side-total">
+            <span>Total a pagar</span>
+            <strong>{selectedSeats.length === passengerCount && total != null ? formatPrice(total) : '—'}</strong>
+            <button className="button button-primary" type="button" disabled={selectedSeats.length !== passengerCount || selectedSeats.some((seat) => seat.price == null) || !selectedDestinationIsValid || seatsBusy || stopsBusy} onClick={() => setStep(3)}>Continuar <Icon name="arrow" size={17} /></button>
+          </div>
+          <button type="button" className="seat-side-back" onClick={onBack}><Icon name="back" size={16} /> Volver a la selección de servicios</button>
+          <div className="secure-box"><Icon name="shield" size={22} /><span><strong>Transacción segura</strong><small>Tus datos y tu compra están protegidos</small></span></div>
+        </aside>
+      </div>
+    </div> : <div className="checkout-grid">
+      <div className="form-card">
+        <div className="form-card-heading"><span className="step-number">1</span><div><h2>{trip.company_name} · Servicio {trip.service_code}</h2><p>{formatDate(departureDay(trip))} · Sale {formatTime(trip.scheduled_departure)}</p></div></div>
         {selectedSeats.some((seat) => seat.price == null) && <Notice kind="warning">No hay una tarifa publicada para el tramo y la clase de asiento seleccionados.</Notice>}
         <div className="passenger-form-block">
           <h3>Pasajero 1 · Titular de la cuenta{selectedSeats[0] ? ` · Asiento ${selectedSeats[0].seat_label}` : ''}</h3>
@@ -1572,6 +1606,7 @@ function CheckoutPage({ trip, stops, stopsBusy, seats, seatsBusy, boardingStop, 
       </div>
       <aside className="summary-card"><span className="eyebrow muted-eyebrow">RESUMEN</span><h2>{trip.origin_place_name} <Icon name="arrow" size={17} /> {trip.destination_place_name}</h2><p className="summary-date"><Icon name="calendar" size={16} />{formatDate(departureDay(trip))}</p><div className="summary-divider" /><div className="summary-company"><span className="company-avatar blue"><Icon name="bus" size={18} /></span><span><strong>{trip.company_name}</strong><small>Servicio {trip.service_code}</small></span></div><div className="summary-stops"><span><small>Subís en</small><strong>{selectedPlace(boardingStop)?.stop_name ?? '—'}</strong></span><span><small>Bajás en</small><strong>{selectedPlace(alightingStop)?.stop_name ?? '—'}</strong></span></div>{selectedSeats.length > 0 && <div className="summary-selected-seats">{selectedSeats.map((seat) => <span key={seat.cell_id}>Asiento {seat.seat_label} · {seatClassNames[seat.seat_class] ?? seat.seat_class ?? 'Estándar'} · {formatPrice(seat.price)}</span>)}</div>}<div className="summary-total"><span>{groupPass ? 'Total a pagar (titular con abono)' : 'Total estimado'}</span>{selectedSeats.length === passengerCount ? <strong>{formatPrice(totalToPay)}</strong> : <em className="summary-pending">Elegí tus asientos</em>}</div><small className="summary-caption">La selección no queda reservada.</small><ClaimsNote company={trip.company_name} /></aside>
     </div>
+    }
   </section>;
 }
 
@@ -1755,6 +1790,7 @@ function SeatPicker({ seats, selectedSeats, passengerCount, onToggle, onPassenge
     <div className="seat-picker-heading"><div><h2>Elegí tus asientos</h2><p>Seleccioná {passengerCount} {passengerCount === 1 ? 'lugar' : 'lugares'}.</p></div><span>{free} disponibles</span></div>
     <div className="seat-count" role="group" aria-label="Cantidad de pasajeros"><span>Pasajeros</span><button type="button" aria-label="Un pasajero menos" disabled={passengerCount <= 1} onClick={() => onPassengerCount(passengerCount - 1)}>−</button><strong>{passengerCount}</strong><button type="button" aria-label="Un pasajero más" disabled={passengerCount >= Math.min(4, free)} onClick={() => onPassengerCount(passengerCount + 1)}>+</button></div>
     {floors.length > 1 && <div className="seat-floor-tabs" role="tablist" aria-label="Piso del vehículo">{floors.map((floor) => <button type="button" key={floor} role="tab" aria-selected={floor === activeFloor} className={floor === activeFloor ? 'active' : ''} onClick={() => setActiveFloor(floor)}>Piso {floor}</button>)}</div>}
+    <div className="seat-legend"><span><i className="free-seat" /> Disponible</span><span><i className="taken-seat" /> Ocupado</span><span><i className="chosen-seat" /> Seleccionado</span></div>
     {floorSeats.length === 0 ? <Notice kind="warning">No hay asientos publicados para este piso.</Notice> : <div className="seat-plan" role="group" aria-label={`Asientos del piso ${activeFloor}`}><div className="seat-front">Puerta delantera</div>{rows.map((row) => <div className="seat-row live-seat-row" key={row} style={{ gridTemplateColumns: columnTemplate }}>{floorCells.filter((cell) => Number(cell.row_idx) === row).map((cell) => {
       if (cell.cell_kind !== 'seat') {
         const label = cellNames[cell.cell_kind] ?? '';
@@ -1765,7 +1801,6 @@ function SeatPicker({ seats, selectedSeats, passengerCount, onToggle, onPassenge
       const limitReached = selectedSeats.length >= passengerCount;
       return <button type="button" key={cell.cell_id} className={`seat-option ${/premium|^cama/.test(className) ? 'seat-premium' : ''} ${isSelected ? 'selected' : ''} ${cell.available ? '' : 'occupied'}`} style={{ gridColumn: Number(cell.col_idx) }} disabled={!cell.available || (!isSelected && limitReached)} aria-pressed={isSelected} aria-label={`Asiento ${cell.seat_label}, piso ${cell.floor}, ${seatClassNames[className] ?? cell.seat_class ?? 'estándar'}, ${cell.available ? 'disponible' : 'ocupado'}, ${formatPrice(cell.price)}`} title={`${seatClassNames[className] ?? cell.seat_class ?? 'Estándar'} · ${formatPrice(cell.price)}`} onClick={() => onToggle(cell)}><strong>{cell.seat_label}</strong>{isSelected && cell.price != null && <small className="seat-option-price">{formatPrice(cell.price)}</small>}</button>;
     })}</div>)}<div className="seat-back">Puerta trasera</div></div>}
-    <div className="seat-legend"><span><i className="free-seat" /> Disponible</span><span><i className="chosen-seat" /> Elegido</span><span><i className="taken-seat" /> Ocupado</span></div>
     <p className="seat-selected-count" aria-live="polite">Elegidos: {selectedSeats.length} de {passengerCount}{selectedSeats.length > 0 && ` · ${formatPrice(selectedSeats.reduce((sum, seat) => sum + Number(seat.price ?? 0), 0))}`}</p>
   </section>;
 }

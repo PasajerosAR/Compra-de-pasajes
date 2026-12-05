@@ -2045,3 +2045,69 @@ main.home-main { padding: 0 clamp(22px, 2.4vw, 38px) 24px; }
 .page-top .back-button { order: -1; align-self: flex-start; }
 .company-search { border: 1px solid var(--line); border-radius: 12px; }
 .company-search:focus-within { border-color: var(--green); }
+
+/* ===== Paso 2: elegir asientos (como la referencia) ===== */
+.seat-step { display: grid; gap: 16px; }
+.trip-info-card { display: grid; grid-template-columns: 170px minmax(0, 1fr) 260px; align-items: center; gap: 20px; padding: 16px 20px; border: 1px solid var(--line); border-radius: 16px; background: #fff; box-shadow: 0 10px 26px -20px rgba(7, 17, 22, .4); }
+.trip-info-company { display: grid; place-items: center; padding-right: 20px; border-right: 1px solid var(--line); }
+.trip-info-company .company-card-logo { width: 120px; height: 64px; }
+.trip-info-main { display: grid; gap: 4px; }
+.trip-info-main strong { display: flex; align-items: center; gap: 10px; font-size: 22px; }
+.trip-info-main > span { color: var(--ink); font-size: 16px; }
+.trip-info-main small { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 4px; color: var(--ink); font-size: 14px; }
+.trip-info-main small span { display: inline-flex; align-items: center; gap: 6px; }
+.trip-info-price { display: grid; gap: 2px; padding: 14px 20px; text-align: center; border-radius: 14px; background: var(--brand-light); }
+.trip-info-price span { color: var(--ink); font-size: 15px; }
+.trip-info-price strong { font-family: var(--display); font-size: 34px; letter-spacing: -.03em; }
+.seat-step-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+.seat-card { padding: 20px; }
+.seat-card .seat-picker { padding: 0; border: 0; }
+.seat-card .seat-picker-heading { margin-bottom: 4px; }
+.seat-card .seat-legend { justify-content: center; gap: 26px; margin: 4px 0 14px; padding-bottom: 12px; font-size: 13px; }
+.seat-side { position: sticky; top: 84px; display: grid; gap: 14px; }
+.seat-side-card { display: grid; gap: 12px; padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: #fff; box-shadow: 0 10px 26px -20px rgba(7, 17, 22, .4); }
+.seat-side-card h2 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 22px; }
+.seat-side-card h2 svg { color: var(--green); }
+.seat-side-card ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.seat-side-card li { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+.seat-side-card li i { width: 22px; height: 22px; flex: none; border-radius: 6px; background: var(--green); }
+.seat-side-card li > span { flex: 1; display: grid; font-size: 15px; font-weight: 700; }
+.seat-side-card li small { color: var(--muted); font-size: 12px; font-weight: 400; }
+.seat-side-card li button { width: 32px; height: 32px; color: var(--ink); border: 0; border-radius: 50%; background: none; font-size: 22px; line-height: 1; }
+.seat-side-card li button:hover { background: var(--soft); }
+.seat-side-empty { margin: 0; padding: 18px 8px; color: var(--muted); font-size: 14px; text-align: center; border: 1px dashed var(--line); border-radius: 12px; }
+.seat-side-count { margin: 0; color: var(--muted); font-size: 13px; }
+.seat-side-total span { font-family: var(--display); font-size: 20px; font-weight: 800; }
+.seat-side-total strong { font-family: var(--display); font-size: 36px; letter-spacing: -.03em; line-height: 1; }
+.seat-side-total .button { width: 100%; min-height: 54px; justify-content: center; font-size: 17px; }
+.seat-side-back { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px; color: var(--ink); border: 0; background: none; font-size: 14px; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.secure-box { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 14px; background: var(--brand-light); color: var(--green); }
+.secure-box span { display: grid; color: var(--ink); }
+.secure-box small { color: var(--muted); font-size: 12px; }
+/* asientos verdes llenos, como la referencia */
+.seat-card .seat-option, .checkout-grid .seat-option { color: #fff; border: 0; border-radius: 9px; background: var(--green); font-size: 15px; }
+.seat-card .seat-option strong { font-size: 15px; }
+.seat-card .seat-option-price { color: #d8f5e1; font-size: 9px; }
+.seat-card .seat-option:hover:not(:disabled) { background: var(--brand-dark); }
+.seat-card .seat-option.seat-premium { border: 0; background: var(--green); box-shadow: inset 0 -3px 0 var(--lime); }
+.seat-card .seat-option.selected { color: #fff; background: #075d2b; box-shadow: 0 0 0 3px var(--lime); }
+.seat-card .seat-option.selected strong::after { content: " ✓"; }
+.seat-card .seat-option.occupied { color: #5d6a72; background: #aab2b8; box-shadow: none; }
+.seat-card .seat-option.occupied .seat-option-price { display: none; }
+.seat-card .seat-legend i { border: 0; background: var(--green); }
+.seat-card .seat-legend .taken-seat { background: #aab2b8; }
+.seat-card .seat-legend .chosen-seat { background: #075d2b; }
+.seat-card .seat-plan { max-width: 440px; margin-top: 6px; }
+.seat-card .seat-selected-count { display: none; }
+@media (max-width: 900px) {
+  .seat-step-grid { grid-template-columns: 1fr; }
+  .seat-side { position: static; }
+  .trip-info-card { grid-template-columns: 1fr; gap: 12px; }
+  .trip-info-company { justify-content: start; padding: 0 0 12px; border: 0; border-bottom: 1px solid var(--line); }
+}
+.seat-card .seat-plan { max-width: 440px; padding: 18px 22px 20px; border: 2px solid #9aa7b0; border-radius: 56px 56px 28px 28px; background: #fff; overflow: visible; }
+.seat-card .seat-front, .seat-card .seat-back { width: 70%; margin: 0 auto 12px; padding: 6px 8px; color: var(--ink); font-size: 12px; font-weight: 700; text-align: center; border: 1px solid var(--line); border-radius: 99px; background: var(--soft); }
+.seat-card .seat-back { margin: 14px auto 0; }
+.seat-card .seat-option.seat-premium { box-shadow: none; }
+.seat-card .seat-picker-heading h2 { font-size: 20px; }
+.seat-card .seat-legend { margin-bottom: 10px; }
