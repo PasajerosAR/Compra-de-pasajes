@@ -326,6 +326,7 @@ h1, h2, h3, p { margin-top: 0; }
 @media (max-width: 1000px) {
   .search-form { grid-template-columns: minmax(100px, 1fr) 34px minmax(100px, 1fr) minmax(125px, 1fr) minmax(125px, 1fr) 130px; }
   .content-grid { grid-template-columns: minmax(0, 1fr) 220px; gap: 22px; }
+  
 }
 
 @media (max-width: 760px) {
@@ -488,7 +489,7 @@ h1, h2, h3, p { margin-top: 0; }
 .pass-company h2 { font-size: 18px; margin: 0; }
 .pass-route { border: 1px solid #dfe3ea; border-radius: 12px; background: #fff; padding: 14px 16px; }
 .pass-route h3 { margin: 0 0 10px; font-size: 15px; }
-.pass-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+.pass-options { display: grid; grid-template-columns: repeat(1fr, minmax(160px, 1fr)); gap: 10px; }
 .pass-option { display: grid; gap: 3px; padding: 12px; border: 1px solid #e7ebef; border-radius: 10px; background: #f7f9fb; }
 .pass-option strong { font-size: 15px; }
 .pass-option span { font-size: 20px; font-weight: 700; }
@@ -807,6 +808,7 @@ select option::checkmark { color: var(--brand); }
   .page-top { padding: 28px 0 30px; }
   .page-top.has-filters { padding-bottom: 0; }
   .page-filters .ticket-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  
 }
 
 /* ===== Perfil del pasajero ===== */
@@ -855,6 +857,7 @@ select option::checkmark { color: var(--brand); }
   .search-form .field-control input, .search-form .field-control input[type="date"], .search-form .field-control .select-trigger { font-size: 14px; }
   .search-form .swap-button { top: 32px; width: 32px; height: 32px; }
   .search-form .search-button { min-height: 50px; font-size: 16px; }
+  
 }
 
 /* Reclamos: datos de contacto de la empresa */
