@@ -84,8 +84,8 @@ const sectionFromUrl = () => {
   return URL_SECTIONS.includes(saved) ? saved : 'search';
 };
 
-const DEFAULT_VIEW = { section: 'search', stage: 'results', trip: null, tracking: null, back: 'tickets' };
-const viewKeyOf = (v) => `${v.section}|${v.stage}|${v.trip?.trip_id ?? ''}|${v.trip?.from_stop_id ?? ''}|${v.tracking ?? ''}`;
+const DEFAULT_VIEW = { section: 'search', stage: 'results', trip: null, tracking: null, back: 'tickets', step: 2 };
+const viewKeyOf = (v) => `${v.section}|${v.stage}|${v.trip?.trip_id ?? ''}|${v.trip?.from_stop_id ?? ''}|${v.tracking ?? ''}|${v.step ?? 2}`;
 const defaultViewState = () => ({ view: DEFAULT_VIEW, viewKey: viewKeyOf(DEFAULT_VIEW) });
 
 function formatLongDate(value) {
@@ -231,6 +231,7 @@ function ConnectedApp() {
   const [searchBusy, setSearchBusy] = useState(false);
   const [searchError, setSearchError] = useState('');
   const [selectedTrip, setSelectedTrip] = useState(null);
+  const [checkoutStep, setCheckoutStep] = useState(2); // 2 = elegir asientos, 3 = confirmar y pagar
   const [tripStops, setTripStops] = useState([]);
   const [boardingStop, setBoardingStop] = useState('');
   const [alightingStop, setAlightingStop] = useState('');
@@ -358,7 +359,7 @@ function ConnectedApp() {
   // Botones atras/adelante del navegador: cada pantalla (resultados, asientos, seguimiento, mis pasajes...) es una entrada del historial.
   const firstView = useRef(true);
   useEffect(() => {
-    const view = { section, stage, trip: selectedTrip, tracking: trackingTrip, back: trackingBack };
+    const view = { section, stage, trip: selectedTrip, tracking: trackingTrip, back: trackingBack, step: checkoutStep };
     const state = { view, viewKey: viewKeyOf(view) };
     // el seguimiento tiene su propio enlace (?viaje=...) para poder compartirlo
     const url = new URL(window.location.href);
@@ -373,13 +374,15 @@ function ConnectedApp() {
     }
     if (window.history.state?.viewKey === state.viewKey) return;
     window.history.pushState(state, '', url);
-  }, [section, stage, selectedTrip, trackingTrip, trackingBack]);
+  }, [section, stage, selectedTrip, trackingTrip, trackingBack, checkoutStep]);
   useEffect(() => {
     const restoreView = (event) => {
       const view = event.state?.view ?? DEFAULT_VIEW;
       setSection(view.section);
       setStage(view.stage);
-      setSelectedTrip(view.trip);
+      // mismo viaje: se conserva el objeto para no perder los asientos elegidos al volver del paso 3 al 2
+      setSelectedTrip((current) => (current && view.trip && current.trip_id === view.trip.trip_id && current.from_stop_id === view.trip.from_stop_id ? current : view.trip));
+      setCheckoutStep(view.step ?? 2);
       setTrackingTrip(view.tracking);
       setTrackingBack(view.back);
     };
@@ -728,6 +731,7 @@ function ConnectedApp() {
       origin_place_name: places.find((place) => place.place_id === originPlaceId)?.place_name ?? trip.from_stop_name,
       destination_place_name: places.find((place) => place.place_id === destinationPlaceId)?.place_name ?? trip.to_stop_name
     });
+    setCheckoutStep(2);
     setSection('search');
     setStage('checkout');
     if (!session) {
@@ -924,7 +928,7 @@ function ConnectedApp() {
         )}
         {section === 'search' && stage === 'checkout' && selectedTrip && (
           <CheckoutPage
-            companies={companies} trip={selectedTrip} stops={tripStops} stopsBusy={stopsBusy} seats={seatOptions} seatsBusy={seatsBusy}
+            step={checkoutStep} onStep={setCheckoutStep} companies={companies} trip={selectedTrip} stops={tripStops} stopsBusy={stopsBusy} seats={seatOptions} seatsBusy={seatsBusy}
             boardingStop={boardingStop} alightingStop={alightingStop} selectedSeats={selectedSeats}
             passengerCount={Number(passengerCount)} error={checkoutError}
             session={session} paymentBusy={paymentBusy} onLogin={() => { setAccountMode('login'); setSection('account'); }}
@@ -1383,24 +1387,19 @@ function TripCard({ trip, extra, companies = [], onChoose, onTrack }) {
   const company = companies.find((item) => item.company_name === trip.company_name);
   const arrival = extra?.arrival_at;
   const duration = arrival ? durationText(trip.scheduled_departure, arrival) : '';
-  const classNamesText = (extra?.seat_classes ?? []).map((name) => seatClassNames[name] ?? name).join(' · ');
+  const classNamesList = (extra?.seat_classes ?? []).map((name) => seatClassNames[name] ?? name);
   const stopsText = extra ? (extra.stops_between === 0 ? 'Directo' : `${extra.stops_between} ${extra.stops_between === 1 ? 'parada' : 'paradas'}`) : '';
-  const tripMeta = [arrival && `Llega ${formatTime(arrival)}`, duration, stopsText, classNamesText].filter(Boolean).join(' · ');
-  return <article className="trip-card">
-    <div className="trip-company-brand"><CompanyLogo name={trip.company_name} logoPath={company?.logo_path} /></div>
-    <div className="trip-when"><strong>{formatTime(trip.scheduled_departure)}</strong><span>{formatDate(departureDay(trip))}</span></div>
-    <div className="trip-main">
-      <p className="trip-route"><span>{trip.from_stop_name}</span><Icon name="arrow" size={16} /><span>{trip.to_stop_name}</span></p>
-      <p className="trip-company">{trip.company_name}<span className="trip-dot">·</span><span className="trip-type">{trip.route_name} · Servicio {trip.service_code}</span></p>
-      {tripMeta && <p className="trip-meta">{tripMeta}</p>}
+  return <article className="trip-row">
+    <div className="tr-company"><CompanyLogo name={trip.company_name} logoPath={company?.logo_path} /><small>Servicio {trip.service_code}</small></div>
+    <div className="tr-leg"><strong>{formatTime(trip.scheduled_departure)}</strong><span>{trip.from_stop_name}</span><small>{formatDate(departureDay(trip))}</small></div>
+    <div className="tr-duration"><Icon name="bus" size={22} /><span><b>{duration || '—'}</b><small>{stopsText}</small></span></div>
+    <div className="tr-leg"><strong>{arrival ? formatTime(arrival) : '—'}</strong><span>{trip.to_stop_name}</span></div>
+    <ul className="tr-classes" aria-label="Tipo de servicio">{classNamesList.map((name) => <li key={name}><Icon name="seat" size={15} />{name}</li>)}</ul>
+    <div className="tr-price">
+      <strong>{formatPrice(trip.price)}</strong><span>por pasajero</span>
+      {trip.in_transit ? <em className="trip-in-transit">En viaje</em> : <em className={fewSeats ? 'few' : ''}>{trip.available_seats === 1 ? 'Queda 1 lugar' : `Quedan ${trip.available_seats} lugares`}</em>}
     </div>
-    <div className="trip-price">
-      <strong>{formatPrice(trip.price)}</strong>
-      {trip.in_transit ? <span className="trip-in-transit">En viaje</span> : <span className={fewSeats ? 'availability few-seats' : 'availability'}>{trip.available_seats === 1 ? 'Queda 1 lugar' : `Quedan ${trip.available_seats} lugares`}</span>}
-    </div>
-    <div className="trip-actions">{trip.in_transit
-      ? null
-      : <button className="button button-primary choose-button" onClick={() => onChoose(trip)}>Ver asientos</button>}<button className="button button-secondary track-button" onClick={() => onTrack(trip.trip_id)} aria-label={`Seguir en vivo el servicio ${trip.service_code}`} title="Seguir la unidad en vivo"><Icon name="track" size={18} /></button></div>
+    <div className="tr-actions">{trip.in_transit ? null : <button className="button button-primary tr-select" onClick={() => onChoose(trip)}>Seleccionar <Icon name="chevron" size={16} /></button>}<button className="button button-secondary track-button" onClick={() => onTrack(trip.trip_id)} aria-label={`Seguir en vivo el servicio ${trip.service_code}`}><Icon name="track" size={17} /></button></div>
   </article>;
 }
 
@@ -1417,14 +1416,14 @@ function PurchaseProgress({ currentStep, steps }) {
   </ol>;
 }
 
-function CheckoutPage({ companies = [], trip, stops, stopsBusy, seats, seatsBusy, boardingStop, alightingStop, selectedSeats, passengerCount, error, session, paymentBusy, onLogin, onStartPayment, onUsePass, onBoarding, onAlighting, onToggleSeat, onPassengerCount, onBack }) {
+function CheckoutPage({ step, onStep, companies = [], trip, stops, stopsBusy, seats, seatsBusy, boardingStop, alightingStop, selectedSeats, passengerCount, error, session, paymentBusy, onLogin, onStartPayment, onUsePass, onBoarding, onAlighting, onToggleSeat, onPassengerCount, onBack }) {
   const [phone, setPhone] = useState('');
   const [additionalPassengers, setAdditionalPassengers] = useState([]);
   const [primaryPassenger, setPrimaryPassenger] = useState({ first_name: '', last_name: '', dni: '', birth_date: '' });
-  const [step, setStep] = useState(2);
   // Fila = posición de la fila entre las que tienen asientos del mismo piso (la fila del chofer no cuenta).
   const seatRowNumber = (seat) => [...new Set(seats.filter((cell) => cell.cell_kind === 'seat' && Number(cell.floor) === Number(seat.floor)).map((cell) => Number(cell.row_idx)))].sort((a, b) => a - b).indexOf(Number(seat.row_idx)) + 1;
-  useEffect(() => { if (step === 3 && selectedSeats.length !== passengerCount) setStep(2); }, [step, selectedSeats.length, passengerCount]);
+  useEffect(() => { window.scrollTo({ top: 0 }); }, [step]);
+  useEffect(() => { if (step === 3 && selectedSeats.length !== passengerCount) onStep(2); }, [step, selectedSeats.length, passengerCount]);
   const [profileLoadError, setProfileLoadError] = useState('');
   const [myPasses, setMyPasses] = useState([]);
   const [passId, setPassId] = useState('');
@@ -1507,7 +1506,7 @@ function CheckoutPage({ companies = [], trip, stops, stopsBusy, seats, seatsBusy
   };
   return <section className="flow-page">
     <div className="page-top">
-    <button className="back-button" onClick={step === 2 ? onBack : () => setStep(2)}><Icon name="back" size={18} /> {step === 2 ? 'Volver a los servicios' : 'Volver a elegir asientos'}</button>
+    <button className="back-button" onClick={step === 2 ? onBack : () => onStep(2)}><Icon name="back" size={18} /> {step === 2 ? 'Volver a los servicios' : 'Volver a elegir asientos'}</button>
     <div className="flow-heading"><span className="eyebrow muted-eyebrow">DETALLES DEL VIAJE</span><h1>{step === 2 ? 'Elegí tus asientos' : 'Confirmá y pagá'}</h1><p>La reserva se mantiene durante 10 minutos mientras completás el pago de prueba.</p></div>
     </div>
     <PurchaseProgress currentStep={step} steps={['Seleccioná tu viaje', 'Elegí tus asientos', 'Confirmá y pagá']} />
@@ -1547,7 +1546,7 @@ function CheckoutPage({ companies = [], trip, stops, stopsBusy, seats, seatsBusy
           <div className="seat-side-card seat-side-total">
             <span>Total a pagar</span>
             <strong>{selectedSeats.length === passengerCount && total != null ? formatPrice(total) : '—'}</strong>
-            <button className="button button-primary" type="button" disabled={selectedSeats.length !== passengerCount || selectedSeats.some((seat) => seat.price == null) || !selectedDestinationIsValid || seatsBusy || stopsBusy} onClick={() => setStep(3)}>Continuar <Icon name="arrow" size={17} /></button>
+            <button className="button button-primary" type="button" disabled={selectedSeats.length !== passengerCount || selectedSeats.some((seat) => seat.price == null) || !selectedDestinationIsValid || seatsBusy || stopsBusy} onClick={() => onStep(3)}>Continuar <Icon name="arrow" size={17} /></button>
           </div>
           <button type="button" className="seat-side-back" onClick={onBack}><Icon name="back" size={16} /> Volver a la selección de servicios</button>
           <div className="secure-box"><Icon name="shield" size={22} /><span><strong>Transacción segura</strong><small>Tus datos y tu compra están protegidos</small></span></div>
