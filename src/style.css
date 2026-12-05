@@ -1877,3 +1877,59 @@ main.home-main { padding: 0 clamp(22px, 2.4vw, 38px) 24px; }
 
 /* Llegada, duración, paradas y clases en cada viaje */
 .trip-list .trip-meta { margin: 4px 0 0; color: var(--muted); font-size: 11px; }
+
+@media (max-width: 760px) {
+  .home-top .search-form,
+  .results-search-edit .search-form {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 7px;
+  }
+
+  .home-top .search-form > .field,
+  .results-search-edit .search-form > .field {
+    width: 100%;
+    min-height: 56px;
+    padding: 9px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+  }
+
+  .home-top .search-form > .swap-button,
+  .results-search-edit .search-form > .swap-button {
+    position: static;
+    top: auto;
+    right: auto;
+    left: auto;
+    align-self: center;
+    justify-self: auto;
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
+    margin: 0;
+    transform: none;
+  }
+
+  .home-top .search-form > .search-button,
+  .results-search-edit .search-form > .search-button {
+    grid-column: auto;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 52px;
+    height: auto;
+    margin: 0;
+    padding: 0 14px;
+    white-space: normal;
+  }
+
+  .home-top .search-form .field-control,
+  .results-search-edit .search-form .field-control,
+  .home-top .search-form .field-control .select,
+  .results-search-edit .search-form .field-control .select {
+    width: 100%;
+    min-width: 0;
+  }
+}
