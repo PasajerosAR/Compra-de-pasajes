@@ -329,7 +329,7 @@ h1, h2, h3, p { margin-top: 0; }
 }
 
 @media (max-width: 760px) {
-  .topbar { height: 62px; }
+  .topbar { height: 62px; position: sticky; top: 0; z-index: 20; }
   .topbar-inner { padding: 0 20px; }
   .desktop-nav { display: none; }
   main { min-height: calc(100vh - 132px); padding: 0 18px 35px; }
