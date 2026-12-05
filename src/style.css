@@ -1933,3 +1933,115 @@ main.home-main { padding: 0 clamp(22px, 2.4vw, 38px) 24px; }
     min-width: 0;
   }
 }
+
+/* ===== Secciones internas con el estilo de la web nueva ===== */
+/* banner oscuro compacto, como el de resultados */
+.page-top { margin-bottom: 22px; padding: 26px 0 34px; }
+.page-top::before { border-radius: 0 0 50% 50% / 0 0 26px 26px; background: var(--ink) var(--hero-image, none) right bottom / auto 100% no-repeat; }
+.page-top.has-filters { margin-bottom: 40px; padding-bottom: 34px; }
+.page-top h1, .page-top .flow-heading h1, .page-top .section-heading h1, .page-top .companies-heading h1 { margin: 6px 0 0; font-family: var(--display); font-size: clamp(28px, 3.4vw, 40px); font-style: italic; font-weight: 800; letter-spacing: -.03em; line-height: 1.05; }
+.page-top .eyebrow { color: var(--lime); font-size: 12px; letter-spacing: .06em; }
+.page-top .muted, .page-top .flow-heading p { max-width: 640px; margin: 10px 0 0; font-size: 15px; line-height: 1.5; }
+.page-top .button-secondary { min-height: 40px; border-width: 1px; border-radius: 10px; }
+/* buscadores y pestañas: tarjeta blanca, no marco lima */
+.page-filters { margin: 22px 0 0; padding: 10px; border: 1px solid var(--line); border-radius: 16px; background: #fff; box-shadow: 0 14px 34px -22px rgba(7, 17, 22, .35); }
+.page-top .page-filters { background: #fff; }
+.page-filters .company-search { height: 48px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.page-filters .ticket-tabs button, .ticket-tabs button { min-height: 46px; color: var(--ink); border: 1px solid var(--line); border-radius: 12px; background: #fff; font-size: 14px; font-weight: 700; }
+.page-filters .ticket-tabs button.active, .ticket-tabs button.active { color: #fff; border-color: var(--green); background: var(--green); }
+/* tarjetas: borde suave, esquinas 16 */
+.form-card, .summary-card, .ticket-card, .tracking-card, .checkout-grid .form-card, .checkout-grid .summary-card { border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 14px 34px -24px rgba(7, 17, 22, .4); }
+.company-directory-card, .pass-route, .pass-route-card { border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 10px 26px -20px rgba(7, 17, 22, .4); }
+.company-directory-card:hover, .pass-route-card:hover { border-color: var(--green); background: var(--brand-light); }
+.pass-route-card .pass-route-go, .company-card-link span { color: var(--green); font-weight: 800; }
+.pass-option { border: 1px solid #cfe9d6; border-radius: 14px; background: var(--brand-light); }
+.pass-option span { color: var(--ink); }
+.pass-card { margin-bottom: 10px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 16px; background: #fff; box-shadow: 0 10px 26px -20px rgba(7, 17, 22, .4); }
+.pass-card h3 { font-size: 19px; }
+.pass-count strong { color: var(--green); font-size: 40px; }
+.pass-list h2, .pass-company h2 { font-size: 24px; }
+.empty-state { border: 1px dashed #b9c4cb; border-radius: 16px; background: #fff; }
+.empty-state h2 { font-size: 22px; }
+.company-card-logo { border-radius: 12px; }
+.ticket-card { max-width: none; }
+.ticket-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr)); gap: 16px; align-items: start; }
+.ticket-list .ticket-card { margin: 0; }
+.account-panel-toggle { border: 1px solid var(--line); border-radius: 10px; font-weight: 700; }
+.account-panel-toggle:hover, .account-panel-toggle.selected { border-color: var(--green); background: var(--brand-light); }
+.account-profile > *, .account-profile .account-danger { border-radius: 16px; }
+.account-danger { border-color: #f1b7b0; }
+
+/* selección de asientos: como la referencia */
+.seat-picker, .checkout-grid .seat-picker { padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: #fff; }
+.seat-picker-heading h2 { font-size: 22px; }
+.seat-picker-heading > span { color: #0f6b30; background: var(--brand-light); font-size: 12px; font-weight: 800; border-radius: 99px; padding: 6px 12px; }
+.seat-floor-tabs button { border: 1px solid var(--line); font-weight: 700; }
+.seat-floor-tabs button.active { color: #fff; border-color: var(--green); background: var(--green); }
+.seat-count button { border: 1px solid var(--line); border-radius: 50%; }
+.seat-count button:hover:not(:disabled) { color: #fff; border-color: var(--green); background: var(--green); }
+.checkout-grid .seat-plan { max-width: 430px; padding: 18px 22px 20px; border: 2px solid #9aa7b0; border-radius: 52px 52px 28px 28px; background: #fff; }
+.checkout-grid .seat-front, .checkout-grid .seat-back { width: 70%; color: var(--ink); font-size: 11px; font-weight: 700; border-color: var(--line); background: var(--soft); }
+.checkout-grid .seat-option { min-height: 44px; color: var(--ink); border: 1.5px solid #b9c4cb; border-radius: 9px; background: #fff; font-weight: 800; transition: border-color .12s, background .12s; }
+.checkout-grid .seat-option:hover:not(:disabled) { border-color: var(--green); background: var(--brand-light); }
+.checkout-grid .seat-option.seat-premium, .checkout-grid .seat-option.seat-cama { border-color: #d7b45c; background: #fff8e6; }
+.checkout-grid .seat-option.selected { color: #fff; border-color: var(--green); background: var(--green); box-shadow: 0 0 0 3px var(--brand-light); }
+.checkout-grid .seat-option.selected .seat-option-price { color: #fff; }
+.checkout-grid .seat-option.occupied { color: #8a969d; border-color: #d3dade; background: repeating-linear-gradient(135deg, #eef1f3 0 5px, #e3e8eb 5px 10px); }
+.seat-legend { font-size: 12px; }
+.seat-legend i, .checkout-grid .seat-legend i { width: 16px; height: 16px; border: 1.5px solid #b9c4cb; border-radius: 5px; background: #fff; }
+.seat-legend .chosen-seat { border-color: var(--green); background: var(--green); }
+.checkout-grid .seat-legend .taken-seat, .seat-legend .taken-seat { border-color: #d3dade; background: #e3e8eb; }
+.seat-selected-count { font-size: 14px; }
+.summary-card .eyebrow { color: var(--muted); }
+.summary-selected-seats span { border-radius: 10px; background: var(--brand-light); color: #0f6b30; font-weight: 700; }
+.checkout-grid .summary-total { align-items: center; padding-top: 12px; border-top: 1px solid var(--line); }
+.checkout-grid .summary-total strong { max-width: none; color: var(--ink); font-size: 28px; }
+.summary-pending { color: var(--muted); font-size: 14px; font-style: normal; font-weight: 700; text-align: right; }
+.form-card .form-submit, .form-card .button-primary { border-radius: 12px; }
+.passenger-form-block { border-radius: 14px; border-color: var(--line); }
+.pass-pay { border-color: #cfe9d6; background: var(--brand-light); }
+
+/* seguimiento en vivo */
+.tracking-page .tracking-route { font-family: var(--display); font-size: clamp(26px, 3.4vw, 38px); font-style: italic; letter-spacing: -.03em; }
+.tracking-page .leaflet-container { border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 14px 34px -24px rgba(7, 17, 22, .4); }
+.tracking-stops { border: 0; background: transparent; display: grid; gap: 8px; }
+.tracking-stops li { border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.tracking-stops li + li { border-top: 1px solid var(--line); }
+.tracking-stops li > button { min-height: 54px; }
+.tracking-stops .is-open { border-color: var(--green); background: var(--brand-light); }
+.tracking-stops .is-passed .stop-dot { background: #aab5bc; }
+.tracking-stops .stop-dot { width: 12px; height: 12px; box-shadow: 0 0 0 4px var(--brand-light); }
+.stop-group .stop-place { text-align: left; font-family: var(--display); font-size: 17px; letter-spacing: -.01em; color: var(--ink); }
+.unit-label { background: var(--ink); color: var(--lime); }
+.tracking-page .tracking-head, .tracking-page .tracking-share { text-align: left; }
+.tracking-page .tracking-route, .tracking-page .tracking-sub { text-align: left; }
+.qr-placeholder { border: 1px solid var(--line); border-radius: 14px; }
+.tracking-top .text-button { color: var(--lime); font-weight: 700; }
+.tracking-top .tracking-share { margin-top: 10px; }
+.tracking-page .tracking-top h1.tracking-route { color: #fff; }
+.tracking-page .tracking-top .tracking-sub { color: #c4ced4; }
+.tracking-page .page-top + .notice, .tracking-page .page-top ~ .notice { margin-top: 0; }
+/* filtros: en celular quedan plegados y se abren con un toque */
+.filters-toggle { display: inline-flex; align-items: center; gap: 8px; padding: 0; color: inherit; border: 0; background: none; font: inherit; cursor: default; }
+.filters-toggle svg:last-child { display: none; margin-left: auto; transition: transform .15s; }
+@media (max-width: 760px) {
+  .results-filters { display: block; padding: 0; }
+  .results-filters h3 { margin: 0; }
+  .filters-toggle { width: 100%; min-height: 52px; padding: 0 16px; cursor: pointer; }
+  .filters-toggle svg:last-child { display: block; }
+  .results-filters.is-open .filters-toggle svg:last-child { transform: rotate(180deg); }
+  .results-filters > :not(h3) { display: none; }
+  .results-filters.is-open > :not(h3) { display: grid; margin: 0 16px 14px; }
+  .results-filters.is-open > h3 { border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+  .checkout-grid .summary-card { order: 2; position: static; }
+  .checkout-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  .results-filters:not(.is-open) > :not(h3) { display: none !important; }
+  .results-filters h3 { padding: 0; border: 0; }
+  .results-filters .filters-toggle { font-size: 19px; font-family: var(--display); font-weight: 800; }
+}
+.page-top { display: flex; flex-direction: column; }
+.page-top .back-button { order: -1; align-self: flex-start; }
+.company-search { border: 1px solid var(--line); border-radius: 12px; }
+.company-search:focus-within { border-color: var(--green); }

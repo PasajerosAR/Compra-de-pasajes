@@ -1043,6 +1043,7 @@ function SearchResults(props) {
     { key: 'night', label: 'Noche (18:00 – 06:00)', test: (hour) => hour >= 18 || hour < 6 }
   ];
   const extras = useTripExtras(trips);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const filteredTrips = trips.filter((trip) => {
     const hour = Number(formatTime(trip.scheduled_departure).slice(0, 2));
     return (!selectedCompanies.length || selectedCompanies.includes(trip.company_name))
@@ -1107,8 +1108,8 @@ function SearchResults(props) {
     </div>}
     {!homeMode && searchEditing && <div className="results-search-edit">{searchForm}</div>}
     {showResults && <div className={`content-grid${listMode ? ' list-mode' : ''}`}>
-      {!listMode && <aside className="results-filters" aria-label="Filtros de viajes">
-        <h3><Icon name="filter" size={18} />Filtros</h3>
+      {!listMode && <aside className={`results-filters${filtersOpen ? ' is-open' : ''}`} aria-label="Filtros de viajes">
+        <h3><button type="button" className="filters-toggle" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)}><Icon name="filter" size={18} />Filtros<Icon name="chevron" size={16} /></button></h3>
         <fieldset><legend>Empresa</legend>
           <label><input type="checkbox" checked={selectedCompanies.length === 0} onChange={() => setSelectedCompanies([])} />Todas las empresas</label>
           {companyNames.map((name) => <label key={name}><input type="checkbox" checked={selectedCompanies.includes(name)} onChange={() => setSelectedCompanies((current) => current.includes(name) ? current.filter((item) => item !== name) : [...current, name])} />{name}</label>)}
@@ -1145,6 +1146,7 @@ function SearchResults(props) {
 function DestinationTripResults({ trips, totalTrips, page, totalPages, loading, companies, places, filters, originName, destinationName, passengerCount, onPassengerCount, onFilter, onPage, onChoose, onTrack }) {
   const [draftFilters, setDraftFilters] = useState(filters);
   const extras = useTripExtras(trips);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [showAllCompanies, setShowAllCompanies] = useState(false);
   const [searchEditing, setSearchEditing] = useState(false);
   const [originInput, setOriginInput] = useState('');
@@ -1203,8 +1205,8 @@ function DestinationTripResults({ trips, totalTrips, page, totalPages, loading, 
   };
 
   return <div className="content-grid destinations-results">
-    <form className="results-filters destinations-filter-form" aria-label="Filtros de viajes" onSubmit={applyFilters}>
-      <h3><Icon name="filter" size={18} />Filtros</h3>
+    <form className={`results-filters destinations-filter-form${filtersOpen ? ' is-open' : ''}`} aria-label="Filtros de viajes" onSubmit={applyFilters}>
+      <h3><button type="button" className="filters-toggle" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)}><Icon name="filter" size={18} />Filtros<Icon name="chevron" size={16} /></button></h3>
       <div className="destination-passenger-filter">
         <span>Pasajeros</span>
         <div className="destination-passenger-stepper" role="group" aria-label="Cantidad de pasajeros">
@@ -1568,7 +1570,7 @@ function CheckoutPage({ trip, stops, stopsBusy, seats, seatsBusy, boardingStop, 
           {paymentBusy ? 'Preparando el pago...' : session ? 'Continuar al pago de prueba' : 'Ingresar para continuar'} <Icon name="arrow" size={17} />
         </button>
       </div>
-      <aside className="summary-card"><span className="eyebrow muted-eyebrow">RESUMEN</span><h2>{trip.origin_place_name} <Icon name="arrow" size={17} /> {trip.destination_place_name}</h2><p className="summary-date"><Icon name="calendar" size={16} />{formatDate(departureDay(trip))}</p><div className="summary-divider" /><div className="summary-company"><span className="company-avatar blue"><Icon name="bus" size={18} /></span><span><strong>{trip.company_name}</strong><small>Servicio {trip.service_code}</small></span></div><div className="summary-stops"><span><small>Subís en</small><strong>{selectedPlace(boardingStop)?.stop_name ?? '—'}</strong></span><span><small>Bajás en</small><strong>{selectedPlace(alightingStop)?.stop_name ?? '—'}</strong></span></div>{selectedSeats.length > 0 && <div className="summary-selected-seats">{selectedSeats.map((seat) => <span key={seat.cell_id}>Asiento {seat.seat_label} · {seatClassNames[seat.seat_class] ?? seat.seat_class ?? 'Estándar'} · {formatPrice(seat.price)}</span>)}</div>}<div className="summary-total"><span>{groupPass ? 'Total a pagar (titular con abono)' : 'Total estimado'}</span><strong>{selectedSeats.length === passengerCount ? formatPrice(totalToPay) : 'Elegí tus asientos'}</strong></div><small className="summary-caption">La selección no queda reservada.</small><ClaimsNote company={trip.company_name} /></aside>
+      <aside className="summary-card"><span className="eyebrow muted-eyebrow">RESUMEN</span><h2>{trip.origin_place_name} <Icon name="arrow" size={17} /> {trip.destination_place_name}</h2><p className="summary-date"><Icon name="calendar" size={16} />{formatDate(departureDay(trip))}</p><div className="summary-divider" /><div className="summary-company"><span className="company-avatar blue"><Icon name="bus" size={18} /></span><span><strong>{trip.company_name}</strong><small>Servicio {trip.service_code}</small></span></div><div className="summary-stops"><span><small>Subís en</small><strong>{selectedPlace(boardingStop)?.stop_name ?? '—'}</strong></span><span><small>Bajás en</small><strong>{selectedPlace(alightingStop)?.stop_name ?? '—'}</strong></span></div>{selectedSeats.length > 0 && <div className="summary-selected-seats">{selectedSeats.map((seat) => <span key={seat.cell_id}>Asiento {seat.seat_label} · {seatClassNames[seat.seat_class] ?? seat.seat_class ?? 'Estándar'} · {formatPrice(seat.price)}</span>)}</div>}<div className="summary-total"><span>{groupPass ? 'Total a pagar (titular con abono)' : 'Total estimado'}</span>{selectedSeats.length === passengerCount ? <strong>{formatPrice(totalToPay)}</strong> : <em className="summary-pending">Elegí tus asientos</em>}</div><small className="summary-caption">La selección no queda reservada.</small><ClaimsNote company={trip.company_name} /></aside>
     </div>
   </section>;
 }
@@ -1761,7 +1763,7 @@ function SeatPicker({ seats, selectedSeats, passengerCount, onToggle, onPassenge
       const isSelected = selectedSeats.some((item) => item.cell_id === cell.cell_id);
       const className = String(cell.seat_class ?? '').toLocaleLowerCase('es-AR');
       const limitReached = selectedSeats.length >= passengerCount;
-      return <button type="button" key={cell.cell_id} className={`seat-option ${className.includes('premium') || className.includes('cama') ? 'seat-premium' : ''} ${isSelected ? 'selected' : ''} ${cell.available ? '' : 'occupied'}`} style={{ gridColumn: Number(cell.col_idx) }} disabled={!cell.available || (!isSelected && limitReached)} aria-pressed={isSelected} aria-label={`Asiento ${cell.seat_label}, piso ${cell.floor}, ${seatClassNames[className] ?? cell.seat_class ?? 'estándar'}, ${cell.available ? 'disponible' : 'ocupado'}, ${formatPrice(cell.price)}`} title={`${seatClassNames[className] ?? cell.seat_class ?? 'Estándar'} · ${formatPrice(cell.price)}`} onClick={() => onToggle(cell)}><strong>{cell.seat_label}</strong>{isSelected && cell.price != null && <small className="seat-option-price">{formatPrice(cell.price)}</small>}</button>;
+      return <button type="button" key={cell.cell_id} className={`seat-option ${/premium|^cama/.test(className) ? 'seat-premium' : ''} ${isSelected ? 'selected' : ''} ${cell.available ? '' : 'occupied'}`} style={{ gridColumn: Number(cell.col_idx) }} disabled={!cell.available || (!isSelected && limitReached)} aria-pressed={isSelected} aria-label={`Asiento ${cell.seat_label}, piso ${cell.floor}, ${seatClassNames[className] ?? cell.seat_class ?? 'estándar'}, ${cell.available ? 'disponible' : 'ocupado'}, ${formatPrice(cell.price)}`} title={`${seatClassNames[className] ?? cell.seat_class ?? 'Estándar'} · ${formatPrice(cell.price)}`} onClick={() => onToggle(cell)}><strong>{cell.seat_label}</strong>{isSelected && cell.price != null && <small className="seat-option-price">{formatPrice(cell.price)}</small>}</button>;
     })}</div>)}<div className="seat-back">Puerta trasera</div></div>}
     <div className="seat-legend"><span><i className="free-seat" /> Disponible</span><span><i className="chosen-seat" /> Elegido</span><span><i className="taken-seat" /> Ocupado</span></div>
     <p className="seat-selected-count" aria-live="polite">Elegidos: {selectedSeats.length} de {passengerCount}{selectedSeats.length > 0 && ` · ${formatPrice(selectedSeats.reduce((sum, seat) => sum + Number(seat.price ?? 0), 0))}`}</p>
@@ -2137,15 +2139,17 @@ function TrackingPage({ tripId, onBack, backLabel }) {
     return groups;
   }, []);
   return <section className="flow-page tracking-page">
+    <div className="page-top tracking-top">
     <button className="back-button" onClick={onBack}><Icon name="back" size={18} /> {backLabel}</button>
     <div className="tracking-head"><span className="eyebrow muted-eyebrow">SEGUIMIENTO EN VIVO</span></div>
+    {data && <h1 className="tracking-route">{data.origin_place || data.origin_name} <span aria-hidden="true">→</span> {data.destination_place || data.destination_name}</h1>}
+    {data && <p className="muted tracking-sub">{data.company_name} · Servicio {data.service_code} · {formatLongDate(data.scheduled_departure)} · Salida {formatTime(data.scheduled_departure)}</p>}
     <div className="tracking-share"><button type="button" className="text-button" onClick={shareTrip}>{shared || 'Compartir este viaje'}</button></div>
+    </div>
     {error && <Notice kind="error">{error}</Notice>}
     {data === undefined && !error && <p className="loading-state">Cargando seguimiento...</p>}
     {data === null && <Notice kind="warning">El seguimiento de este viaje no está disponible. Si ya compraste el pasaje, ingresá a tu cuenta y abrilo desde "Mis pasajes".</Notice>}
     {data && <>
-      <h1 className="tracking-route">{data.origin_place || data.origin_name} <span aria-hidden="true">→</span> {data.destination_place || data.destination_name}</h1>
-      <p className="muted tracking-sub">{data.company_name} · Servicio {data.service_code} · {formatLongDate(data.scheduled_departure)} · Salida {formatTime(data.scheduled_departure)}</p>
       {data.signal
         ? <Notice kind="info">{delay == null ? 'Unidad en ruta.' : delay > 1 ? `La unidad va ${delay} min atrasada respecto del horario.` : delay < -1 ? `La unidad va ${-delay} min adelantada respecto del horario.` : 'La unidad va en hora.'}{nextStop?.eta_at ? ` Próxima parada: ${nextStop.name}, aprox. ${formatTime(nextStop.eta_at)}.` : ''}</Notice>
         : <Notice kind="warning">Todavía sin señal de la unidad. Cuando salga a ruta la vas a ver en el mapa.</Notice>}
@@ -2175,14 +2179,14 @@ function TrackingPage({ tripId, onBack, backLabel }) {
 // Parada: pin bordó. Unidad: flecha que apunta al rumbo, con el número de interno al lado.
 const stopPinIcon = (selected, passed) => L.divIcon({
   className: 'stop-pin',
-  html: `<svg viewBox="0 0 24 32" width="${selected ? 30 : 22}" height="${selected ? 40 : 29}" style="opacity:${passed ? 0.55 : 1}" aria-hidden="true"><path d="M12 0C5.4 0 0 5.2 0 11.7 0 20.6 12 32 12 32s12-11.4 12-20.3C24 5.2 18.6 0 12 0z" fill="#750e21" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="11.5" r="4.2" fill="#fff"/></svg>`,
+  html: `<svg viewBox="0 0 24 32" width="${selected ? 30 : 22}" height="${selected ? 40 : 29}" style="opacity:${passed ? 0.55 : 1}" aria-hidden="true"><path d="M12 0C5.4 0 0 5.2 0 11.7 0 20.6 12 32 12 32s12-11.4 12-20.3C24 5.2 18.6 0 12 0z" fill="#159b45" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="11.5" r="4.2" fill="#fff"/></svg>`,
   iconSize: selected ? [30, 40] : [22, 29], iconAnchor: selected ? [15, 40] : [11, 29]
 });
 const unitIcon = (heading, label) => L.divIcon({
   className: 'unit-marker',
   html: `<div class="unit-arrow" style="transform: rotate(${Number.isFinite(heading) ? heading : 0}deg)">${Number.isFinite(heading)
-    ? '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 2 20 21l-8-4-8 4z" fill="#e3651d" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>'
-    : '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="#e3651d" stroke="#fff" stroke-width="2"/></svg>'}</div>${label ? `<span class="unit-label">Interno ${String(label).replace(/[<>&"]/g, '')}</span>` : ''}`,
+    ? '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 2 20 21l-8-4-8 4z" fill="#a5e94f" stroke="#071116" stroke-width="1.6" stroke-linejoin="round"/></svg>'
+    : '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="#a5e94f" stroke="#071116" stroke-width="2"/></svg>'}</div>${label ? `<span class="unit-label">Interno ${String(label).replace(/[<>&"]/g, '')}</span>` : ''}`,
   iconSize: [30, 30], iconAnchor: [15, 15]
 });
 
@@ -2208,7 +2212,7 @@ function TrackingMap({ data, selectedId, onSelect }) {
     stopLayerRef.current.clearLayers();
     const points = [];
     if (data.route_path?.length) {
-      L.polyline(data.route_path.map(([lat, lng]) => [lat, lng]), { color: '#750e21', weight: 5, opacity: 0.75 }).addTo(stopLayerRef.current);
+      L.polyline(data.route_path.map(([lat, lng]) => [lat, lng]), { color: '#159b45', weight: 5, opacity: 0.75 }).addTo(stopLayerRef.current);
       data.route_path.forEach(([lat, lng]) => points.push([lat, lng]));
     }
     data.stops.filter((stop) => stop.lat != null && stop.lng != null).forEach((stop) => {
