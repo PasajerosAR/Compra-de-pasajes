@@ -2166,7 +2166,7 @@ main.home-main { padding: 0 clamp(22px, 2.4vw, 38px) 24px; }
 .tr-price strong { font-size: 22px; }
 .tr-select { padding: 0 16px; font-size: 15px; }
 .trip-row .track-button { width: 42px; }
-@media (max-width: 1280px) { .trip-row { grid-template-columns: 104px minmax(0, 1fr) minmax(0, .9fr) minmax(0, 1fr) auto auto; } .tr-classes { display: none; } }
+@media (max-width: 1280px) { .trip-row { grid-template-columns: 104px minmax(0, 1fr) minmax(0, .9fr) minmax(0, 1fr) auto auto; } .tr-classes { display: flex; flex-wrap: wrap; grid-column: 1 / -1; order: 9; gap: 4px 16px; padding: 10px 12px 0; margin-top: 4px; border-top: 1px dashed var(--line); } .tr-classes:empty { display: none; } }
 @media (max-width: 860px) { .trip-row { grid-template-columns: 1fr 1fr 1fr; } .tr-classes { display: flex; } }
 @media (max-width: 860px) {
   .trip-row { grid-template-columns: 1fr 1fr; }
@@ -2175,4 +2175,38 @@ main.home-main { padding: 0 clamp(22px, 2.4vw, 38px) 24px; }
   .tr-duration { order: 3; grid-column: 1 / -1; padding: 8px 8px 0; border-top: 1px dashed var(--line); }
   .tr-duration > span { display: flex; align-items: baseline; gap: 10px; }
   .tr-price { grid-column: 1 / -1; order: 6; }
+}
+
+/* Filtros: logos de empresa y tipo de servicio */
+.destinations-results .destination-company-options label { align-items: center; font-size: 13px; }
+.destinations-results .destination-company-options .company-card-logo { flex: 0 0 auto; width: 28px; height: 28px; border-radius: 6px; }
+.destinations-results .destination-company-options .company-card-logo > span { font-size: 11px; letter-spacing: 0; }
+.destinations-results .destination-company-options .company-card-logo img { padding: 2px; }
+.destinations-results .destination-class-options { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.destinations-results .destination-class-options legend { margin-bottom: 6px; font-size: 13px; font-weight: 800; }
+.destinations-results .destination-class-options label { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+.destinations-results .destination-class-options input { width: 15px; height: 15px; margin: 0; accent-color: var(--green); }
+
+.tr-classes li svg { color: var(--green); flex: 0 0 auto; }
+
+/* Móvil: cabecera con accesos directos (sin "Mi cuenta"; la cuenta está en la barra inferior) */
+.topbar-quick { display: none; }
+.leaflet-container { z-index: 0; isolation: isolate; }
+@media (max-width: 760px) {
+  .topbar-inner { flex-wrap: nowrap; }
+  .account-menu, .topbar-inner > .account-button { display: none; }
+  .topbar-quick { display: flex; gap: 8px; margin-left: auto; }
+  .quick-link { width: 42px; height: 42px; display: grid; place-items: center; color: var(--lime); border: 1px solid rgba(165, 233, 79, .45); border-radius: 12px; background: transparent; }
+  .quick-link.active { color: var(--ink); background: var(--lime); border-color: var(--lime); }
+  .mobile-nav { z-index: 1000; }
+  /* fila de viaje: empresa, horarios, duración, comodidades, y precio con el botón en una sola línea */
+  .tr-classes { order: 4; padding-top: 8px; margin-top: 0; border-top: 1px dashed var(--line); }
+  .tr-price { order: 5; grid-column: 1; align-self: center; }
+  .tr-actions { order: 6; grid-column: 2; align-self: center; }
+}
+@media (max-width: 760px) {
+  .trip-row { grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); }
+  .tr-actions { display: flex; gap: 8px; min-width: 0; padding: 0 8px 0 0; }
+  .tr-actions .tr-select { flex: 1; min-width: 0; padding: 0 10px; font-size: 14px; }
+  .tr-actions .track-button { flex: 0 0 42px; width: 42px; }
 }

@@ -18,7 +18,9 @@ const today = () => {
 const TODAY = today();
 const COMPANY_TRIP_PAGE_SIZE = 10;
 const NO_FILTERS = { fromPlace: null, toPlace: null, date: null };
-const NO_DESTINATION_FILTERS = { companyId: '', fromPlace: '', toPlace: '', date: '' };
+const NO_DESTINATION_FILTERS = { companyId: '', fromPlace: '', toPlace: '', date: '', seatClasses: [] };
+const SERVICE_CLASS_OPTIONS = ['Común', 'Semicama', 'Cama', 'Premium', 'Cama premium'];
+const AMENITY_LABELS = { wifi: ['Wi-Fi', 'wifi'], ac: ['A/A', 'snow'], tv: ['TV', 'tv'], bano: ['Baño', 'toilet'] };
 const MAX_BOOKING_DATE = (() => {
   const maxDate = new Date(`${TODAY}T12:00:00`);
   maxDate.setDate(maxDate.getDate() + 180);
@@ -167,8 +169,13 @@ function Icon({ name, size = 18 }) {
     bolt: <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" />,
     headset: <><path d="M4 14v-2a8 8 0 0 1 16 0v2" /><rect x="2" y="14" width="4" height="6" rx="1.5" /><rect x="18" y="14" width="4" height="6" rx="1.5" /><path d="M20 20c0 1.5-2 2-5 2" /></>,
     checkCircle: <><circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" /></>,
+    wifi: <><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0" /><circle cx="12" cy="19.5" r="1" /></>,
+    snow: <><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7" /></>,
+    tv: <><rect x="3" y="5" width="18" height="12" rx="2" /><path d="M8 21h8M12 17v4" /></>,
+    toilet: <><path d="M7 3h10v7H7zM6 10h12l-1 5a5 5 0 0 1-10 0z" /><path d="M10 20l-1 2M14 20l1 2" /></>,
     clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
     chevron: <path d="m6 9 6 6 6-6" />,
+    help: <><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01" /></>,
     home: <><path d="M3 11 12 3l9 8" /><path d="M5 10v10h5v-6h4v6h5V10" /></>,
     eye: <><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></>,
     eyeOff: <><path d="M3 3l18 18" /><path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.5 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a9.8 9.8 0 0 0 4.1-.9" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /></>,
@@ -697,6 +704,7 @@ function ConnectedApp() {
       p_from_place: destinationFilters.fromPlace || null,
       p_to_place: destinationFilters.toPlace || null,
       p_date: destinationFilters.date || null,
+      p_seat_classes: destinationFilters.seatClasses.length ? destinationFilters.seatClasses : null,
       p_page: destinationPage,
       p_page_size: COMPANY_TRIP_PAGE_SIZE
     }).then(({ data, error }) => {
@@ -890,6 +898,10 @@ function ConnectedApp() {
             <button className={section === 'faq' ? 'nav-link active' : 'nav-link'} onClick={() => navigate('faq')}>Preguntas Frecuentes</button>
             <button className={section === 'contact' ? 'nav-link active' : 'nav-link'} onClick={() => navigate('contact')}>Contacto</button>
           </nav>
+          <div className="topbar-quick">
+            <button type="button" className={section === 'search' ? 'quick-link active' : 'quick-link'} onClick={goHome} aria-label="Inicio"><Icon name="home" size={22} /></button>
+            <button type="button" className={section === 'faq' ? 'quick-link active' : 'quick-link'} onClick={() => navigate('faq')} aria-label="Preguntas frecuentes"><Icon name="help" size={22} /></button>
+          </div>
           <span className="secure-badge"><Icon name="shield" size={18} />Compra segura</span>
           <AccountMenu session={session} section={section} onNavigate={navigate} onLogout={signOut} />
         </div>
@@ -1226,10 +1238,19 @@ function DestinationTripResults({ trips, totalTrips, page, totalPages, loading, 
         {(showAllCompanies ? companies : companies.slice(0, 4)).map((company) => (
           <label key={company.company_id}>
             <input type="checkbox" checked={draftFilters.companyId === company.company_id} onChange={() => updateFilter('companyId', draftFilters.companyId === company.company_id ? '' : company.company_id)} />
-            {company.company_name}
+            <CompanyLogo name={company.company_name} logoPath={company.logo_path} />{company.company_name}
           </label>
         ))}
         {companies.length > 4 && <button className="text-button destination-company-more" type="button" onClick={() => setShowAllCompanies((shown) => !shown)}>{showAllCompanies ? 'Ver menos' : 'Ver más'}</button>}
+      </fieldset>
+      <fieldset className="destination-class-options">
+        <legend>Tipo de servicio</legend>
+        {SERVICE_CLASS_OPTIONS.map((name) => (
+          <label key={name}>
+            <input type="checkbox" checked={draftFilters.seatClasses.includes(name)} onChange={(event) => updateFilter('seatClasses', event.target.checked ? [...draftFilters.seatClasses, name] : draftFilters.seatClasses.filter((item) => item !== name))} />
+            {name}
+          </label>
+        ))}
       </fieldset>
       <button className="button button-primary destination-filter-submit" type="submit" disabled={loading}>Aplicar filtros</button>
       <button className="clear-filters" type="button" onClick={clearFilters} disabled={loading}>Limpiar filtros</button>
@@ -1394,7 +1415,7 @@ function TripCard({ trip, extra, companies = [], onChoose, onTrack }) {
     <div className="tr-leg"><strong>{formatTime(trip.scheduled_departure)}</strong><span>{trip.from_stop_name}</span><small>{formatDate(departureDay(trip))}</small></div>
     <div className="tr-duration"><Icon name="bus" size={22} /><span><b>{duration || '—'}</b><small>{stopsText}</small></span></div>
     <div className="tr-leg"><strong>{arrival ? formatTime(arrival) : '—'}</strong><span>{trip.to_stop_name}</span></div>
-    <ul className="tr-classes" aria-label="Tipo de servicio">{classNamesList.map((name) => <li key={name}><Icon name="seat" size={15} />{name}</li>)}</ul>
+    <ul className="tr-classes" aria-label="Tipo de servicio">{classNamesList.map((name) => <li key={name}><Icon name="seat" size={15} />{name}</li>)}{(extra?.amenities ?? []).filter((key) => AMENITY_LABELS[key]).map((key) => <li key={key}><Icon name={AMENITY_LABELS[key][1]} size={15} />{AMENITY_LABELS[key][0]}</li>)}</ul>
     <div className="tr-price">
       <strong>{formatPrice(trip.price)}</strong><span>por pasajero</span>
       {trip.in_transit ? <em className="trip-in-transit">En viaje</em> : <em className={fewSeats ? 'few' : ''}>{trip.available_seats === 1 ? 'Queda 1 lugar' : `Quedan ${trip.available_seats} lugares`}</em>}
