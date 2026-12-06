@@ -67,7 +67,7 @@ function PlaceInput({ label, value, onChange, places, placeholder, required, dis
       onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} />
     {open && !disabled && options.length > 0 && !exact && <ul className="place-suggestions" role="listbox" aria-label={`Sugerencias de ${label.toLowerCase()}`}>
       {options.map((place) => <li key={place.place_id} role="option" aria-selected="false"
-        onPointerDown={(event) => { event.preventDefault(); onChange(placeLabel(place)); setOpen(false); }}>{placeLabel(place)}</li>)}
+        onMouseDown={(event) => event.preventDefault()} onClick={() => { onChange(placeLabel(place)); setOpen(false); }}>{placeLabel(place)}</li>)}
     </ul>}
   </>;
 }
